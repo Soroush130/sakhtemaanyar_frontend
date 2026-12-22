@@ -141,7 +141,7 @@ export function Load({ state, children }) {
 export const Empty = ({ children }) => <div className="card p-4 text-center muted">{children}</div>
 
 const COLORS = {
-  approved: 'success', completed: 'success', pending: 'warning', in_progress: 'info', rejected: 'danger',
+  approved: 'success', completed: 'success', pending: 'warning', in_progress: 'progress', rejected: 'danger',
   urgent: 'danger', high: 'warning', medium: 'secondary', low: 'secondary',
 }
 export const Badge = ({ code, children }) => (

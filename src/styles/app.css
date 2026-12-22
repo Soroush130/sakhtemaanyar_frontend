@@ -171,3 +171,5 @@ button.sy-win { border: 0; }
 .sy-switch button { background: none; border: 0; border-radius: 40px; color: var(--sy-cream); font-size: .8rem; padding: .2rem .9rem; }
 .sy-switch button[aria-pressed="true"] { background: var(--sy-coral); color: var(--sy-ink); font-weight: 700; }
 
+
+.text-bg-progress { background: var(--sy-coral); color: var(--sy-ink); }
