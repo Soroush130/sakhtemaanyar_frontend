@@ -83,7 +83,7 @@ export function ManagerDashboard() {
 
           {modal?.kind === 'cost' && <CostModal buildingId={buildingId} onClose={close} onDone={saved} />}
           {modal?.kind === 'payment' && <PaymentModal buildingId={buildingId} units={data.units} unit={modal.unit} onClose={close} onDone={saved} />}
-          {modal?.kind === 'unit' && <UnitSummary unit={modal.unit} onClose={close} onPay={() => setModal({ kind: 'payment', unit: modal.unit })} />}
+          {modal?.kind === 'unit' && <UnitSummary unit={data.units.find((u) => u.id === modal.unit.id) || modal.unit} onChanged={state.reload} onClose={close} onPay={() => setModal({ kind: 'payment', unit: modal.unit })} />}
           {modal?.kind === 'costDetail' && <CostDetail id={modal.id} onClose={close} />}
         </>
       )}
@@ -169,12 +169,57 @@ function Invite({ buildingId, name }) {
   return <button type="button" className="btn btn-outline-primary w-100 my-3" onClick={invite}><UserPlus size={18} /> دعوت همسایه‌ها</button>
 }
 
-function UnitSummary({ unit, onClose, onPay }) {
+/** Costs from before the unit joined: a log for the manager, charged only when ticked. */
+function PreviousCosts({ unitId, onChanged }) {
+  const toast = useToast()
+  const state = useApi(`/units/${unitId}/previous-costs/`)
+  const [busy, setBusy] = useState(false)
+  const data = state.data
+  if (!data?.items.length) return null
+
+  const toggle = async (included) => {
+    setBusy(true)
+    try {
+      await api(`/units/${unitId}/`, { method: 'PATCH', body: { include_previous_costs: included } })
+      toast(included ? 'هزینه‌های قبلی به حساب این واحد اضافه شد.' : 'هزینه‌های قبلی از حساب این واحد برداشته شد.')
+      state.reload()
+      onChanged()
+    } catch (e) {
+      toast(e.message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="previous border rounded-3 p-3 my-3">
+      <div className="d-flex justify-content-between fw-bold">
+        <span>هزینه‌های قبل از عضویت</span><span>{toman(data.amount)}</span>
+      </div>
+      <p className="small muted mb-2">
+        {data.included ? 'در حساب ساکن محاسبه و به او نشان داده می‌شود.' : 'فقط شما می‌بینید؛ برای ساکن محاسبه نمی‌شود.'}
+      </p>
+      <label className="form-check mb-1">
+        <input type="checkbox" className="form-check-input" checked={data.included} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
+        <span className="form-check-label">برای ساکن نمایش و محاسبه شود</span>
+      </label>
+      <More label={`دیدن ${fa(data.items.length)} هزینه`}>
+        {data.items.map((c) => (
+          <div key={c.id} className="d-flex justify-content-between gap-2 border-top py-1 small">
+            <span>{c.title} <span className="muted">{date(c.created_at)}</span></span><span className="text-nowrap">سهم: {toman(c.share)}</span>
+          </div>
+        ))}
+      </More>
+    </div>
+  )
+}
+
+function UnitSummary({ unit, onClose, onPay, onChanged }) {
   return (
     <Modal title={`واحد ${faText(unit.number)} — ${unit.resident}`} onClose={onClose}>
       <p className={`h4 fw-bold ${unit.total.debt > 0 ? 'text-danger' : 'text-success'}`}>
         {unit.total.debt > 0 ? `بدهی: ${toman(unit.total.owed)}` : 'بدهی ندارد'}
       </p>
+      <PreviousCosts unitId={unit.id} onChanged={onChanged} />
       <div className="d-grid gap-2">
         <button type="button" className="btn btn-primary btn-lg" onClick={onPay}>ثبت دریافت پول</button>
         <a className="btn btn-outline-primary btn-lg" href={`tel:${unit.phone}`}><Phone size={18} /> تماس</a>
@@ -458,7 +503,7 @@ export function Units() {
                 </table>
               </div>
             )}
-            {editing && <UnitModal unit={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); state.reload() }} />}
+            {editing && <UnitModal unit={editing} onChanged={state.reload} onClose={() => setEditing(null)} onDone={() => { setEditing(null); state.reload() }} />}
             {removing && (
               <Modal title="حذف واحد" onClose={() => setRemoving(null)}>
                 <p>واحد {faText(removing.number)} ({removing.resident}) حذف شود؟</p>
@@ -473,7 +518,7 @@ export function Units() {
   )
 }
 
-function UnitModal({ unit, onClose, onDone }) {
+function UnitModal({ unit, onClose, onDone, onChanged }) {
   const toast = useToast()
   const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share) })
   const { submit, busy, errors } = useSubmit(async () => {
@@ -489,6 +534,7 @@ function UnitModal({ unit, onClose, onDone }) {
         <Field label="ضریب سهم" numeric required hint="عدد صحیح، حداقل ۱" {...bind('share')} error={errors.share} />
         <Submit busy={busy}>ذخیره تغییرات</Submit>
       </form>
+      <PreviousCosts unitId={unit.id} onChanged={onChanged} />
     </Modal>
   )
 }
