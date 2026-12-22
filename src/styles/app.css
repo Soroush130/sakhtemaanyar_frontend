@@ -180,3 +180,29 @@ button.sy-win { border: 0; }
   table.stack td::before { content: attr(data-label); color: var(--sy-muted); font-size: .8rem; }
   table.stack td:empty { display: none; }
 }
+
+/* ── Easy to read, easy to tap ── */
+.btn:not(.btn-link):not(.btn-sm) { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.btn-sm:not(.btn-link) { min-height: 36px; }
+.form-control, .form-select { min-height: 48px; }
+.money { position: relative; display: block; }
+.money input { font-size: 1.4rem; font-weight: 800; text-align: center; padding-inline: 3.5rem; }
+.money span { position: absolute; inset-inline-end: .9rem; top: 50%; transform: translateY(-50%); color: var(--sy-muted); font-size: .85rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips button { min-height: 46px; padding: .4rem 1.1rem; border-radius: 40px; border: 1.5px solid #d8c4ae; background: #fffdf9; color: var(--sy-ink); }
+.chips button[aria-pressed="true"] { background: var(--sy-brick); border-color: var(--sy-brick); color: var(--sy-paper); font-weight: 700; }
+.more > summary { color: var(--sy-brick); padding: .6rem 0; cursor: pointer; font-weight: 600; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.menu-list { display: grid; }
+.menu-list > * { display: flex; align-items: center; gap: .8rem; min-height: 54px; padding: 0 .25rem; border: 0; border-bottom: 1px solid #e8d9c8; background: none; color: var(--sy-ink); text-decoration: none; font-size: 1.02rem; text-align: start; border-radius: 0; }
+
+.tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 1030; display: flex; background: var(--sy-paper); border-top: 1px solid #e0cdb9; padding-bottom: env(safe-area-inset-bottom); }
+.tabbar > * { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; background: none; border: 0; color: var(--sy-muted); text-decoration: none; font-size: .75rem; }
+.tabbar > a.active { color: var(--sy-brick); font-weight: 800; }
+
+@media (max-width: 767.98px) {
+  html { font-size: 17px; }
+  .topbar-nav.has-tabs { display: none; }
+  body:has(.tabbar) { padding-bottom: 70px; }
+  body:has(.tabbar) .toast-stack { bottom: 5rem; }
+}

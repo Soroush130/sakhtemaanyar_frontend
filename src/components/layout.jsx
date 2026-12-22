@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Bell, BellRing, LogOut, User } from 'lucide-react'
+import { ArrowRight, Bell, BellRing, Building2, LogOut, Menu, User } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa } from '../lib/format'
-import { useToast } from './ui'
+import { Modal, useToast } from './ui'
 
-/** The brick bar of every signed-in page. links: [[to, label]] */
+/** The brick bar of every signed-in page. links: [[to, label, Icon, isPhoneTab]] */
 export function TopBar({ title, subtitle, back, links = [] }) {
   const { logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [unread, setUnread] = useState(0)
   const nav = useRef(null)
+  const [more, setMore] = useState(false)
+  const signOut = () => logout().then(() => navigate('/login'))
+  const tabs = links.filter((l) => l[3])
+  const rest = links.filter((l) => !l[3])
 
   // On phones the menu is one scrolling row: keep the current page in view.
   useEffect(() => {
@@ -28,23 +32,44 @@ export function TopBar({ title, subtitle, back, links = [] }) {
       <div className="page py-3">
         <div className="d-flex align-items-center gap-2 mb-2">
           {back && <Link to={back} className="pill" aria-label="بازگشت"><ArrowRight size={16} /></Link>}
-          <div>
+          <div className="flex-grow-1">
             <h1>{title}</h1>
             {subtitle && <small>{subtitle}</small>}
           </div>
+          {tabs.length > 0 && (
+            <Link to="/notifications" className="pill bell d-md-none" aria-label="اعلان‌ها">
+              <Bell size={18} /> {unread > 0 && <span className="badge">{fa(unread)}</span>}
+            </Link>
+          )}
         </div>
-        <nav className="topbar-nav" ref={nav}>
+        <nav className={`topbar-nav${tabs.length ? ' has-tabs' : ''}`} ref={nav}>
           {links.map(([to, label]) => <NavLink key={to} to={to} end className="pill">{label}</NavLink>)}
           <NavLink to="/notifications" className="pill">
             <Bell size={15} /> اعلان‌ها {unread > 0 && <span className="badge">{fa(unread)}</span>}
           </NavLink>
           <PushButton />
           <NavLink to="/profile" className="pill"><User size={15} /> پروفایل</NavLink>
-          <button type="button" className="pill" onClick={() => logout().then(() => navigate('/login'))}>
+          <button type="button" className="pill" onClick={signOut}>
             <LogOut size={15} /> خروج
           </button>
         </nav>
       </div>
+      {tabs.length > 0 && (
+        <nav className="tabbar d-md-none" aria-label="منوی اصلی">
+          {tabs.map(([to, label, Icon]) => <NavLink key={to} to={to} end><Icon size={24} />{label}</NavLink>)}
+          <button type="button" onClick={() => setMore(true)}><Menu size={24} />بیشتر</button>
+        </nav>
+      )}
+      {more && (
+        <Modal title="بیشتر" onClose={() => setMore(false)}>
+          <div className="menu-list">
+            {rest.map(([to, label, Icon = Building2]) => <Link key={to} to={to} onClick={() => setMore(false)}><Icon size={22} />{label}</Link>)}
+            <Link to="/profile"><User size={22} />پروفایل من</Link>
+            <PushButton />
+            <button type="button" onClick={signOut}><LogOut size={22} />خروج</button>
+          </div>
+        </Modal>
+      )}
     </header>
   )
 }

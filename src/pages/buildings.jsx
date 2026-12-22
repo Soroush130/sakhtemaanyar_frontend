@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { date, faText, latin } from '../lib/format'
@@ -12,8 +12,22 @@ export default function SelectBuilding() {
   useTitle('انتخاب ساختمان')
   const { user } = useAuth()
   const state = useApi('/buildings/mine/')
+  const { buildingId: invited } = useParams()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
   const [modal, setModal] = useState(null)
-  const done = () => { setModal(null); state.reload() }
+  const [invite, setInvite] = useState(null)
+  const done = () => { setModal(null); setInvite(null); if (invited) navigate('/buildings?all=1'); else state.reload() }
+
+  useEffect(() => {
+    if (invited) api(`/buildings/${invited}/card/`).then(setInvite).catch(() => {})
+  }, [invited])
+
+  // Most people have one home: go straight to it.
+  const only = state.data?.buildings.length === 1 && state.data.buildings[0]
+  if (only && !invited && !params.has('all')) return <Navigate to={homeOf(only)} replace />
+  const member = invite && state.data?.buildings.find((b) => b.id === invite.id)
+  if (member) return <Navigate to={homeOf(member)} replace />
 
   return (
     <>
@@ -61,16 +75,17 @@ export default function SelectBuilding() {
         </Load>
       </main>
       {modal === 'join' && <JoinModal onClose={() => setModal(null)} onDone={done} />}
-      {modal === 'create' && <CreateModal onClose={() => setModal(null)} onDone={done} />}
+      {invite && state.data && <JoinModal building={invite} onClose={() => { setInvite(null); navigate('/buildings?all=1') }} onDone={done} />}
+      {modal === 'create' && <CreateModal onClose={() => setModal(null)} />}
     </>
   )
 }
 
-function JoinModal({ onClose, onDone }) {
+function JoinModal({ building, onClose, onDone }) {
   const toast = useToast()
   const [values, bind] = useFields({ query: '', unit_number: '', unit_floor: '', message: '' })
   const [results, setResults] = useState([])
-  const [chosen, setChosen] = useState(null)
+  const [chosen, setChosen] = useState(building || null)
 
   useEffect(() => {
     const query = latin(values.query.trim())
@@ -89,42 +104,42 @@ function JoinModal({ onClose, onDone }) {
   })
 
   return (
-    <Modal title="درخواست عضویت در ساختمان" onClose={onClose}>
+    <Modal title={building ? `عضویت در ${building.name}` : 'درخواست عضویت در ساختمان'} onClose={onClose}>
       <form onSubmit={submit}>
-        <Field label="جستجوی ساختمان (شهر یا کد پستی)" {...bind('query')} />
+        {!building && <Field label="جستجوی ساختمان (شهر یا کد پستی)" {...bind('query')} />}
         <div className="list-group mb-3">
           {results.map((b) => (
             <button type="button" key={b.id} className={`list-group-item list-group-item-action${chosen?.id === b.id ? ' fw-bold' : ''}`}
                     onClick={() => setChosen(b)}>{b.name} — {b.city}</button>
           ))}
         </div>
-        {chosen && <p className="small">ساختمان انتخاب‌شده: <strong>{chosen.name}</strong></p>}
+        {chosen && !building && <p className="small">ساختمان انتخاب‌شده: <strong>{chosen.name}</strong></p>}
         <div className="row g-2">
-          <div className="col"><Field label="شماره واحد" numeric required {...bind('unit_number')} /></div>
-          <div className="col"><Field label="طبقه (اختیاری)" numeric {...bind('unit_floor')} /></div>
+          <div className="col"><Field label="شماره واحد شما" numeric required {...bind('unit_number')} /></div>
+          <div className="col"><Field label="طبقه" numeric {...bind('unit_floor')} /></div>
         </div>
-        <Field label="پیام (اختیاری)" textarea {...bind('message')} />
-        <Submit busy={busy}>ارسال درخواست</Submit>
+        <Submit busy={busy} className="btn btn-primary btn-lg w-100">ارسال برای مدیر</Submit>
       </form>
     </Modal>
   )
 }
 
-function CreateModal({ onClose, onDone }) {
+function CreateModal({ onClose }) {
   const toast = useToast()
+  const navigate = useNavigate()
   const [values, bind] = useFields({ name: '', city: '', address: '', postal_code: '' })
   const { submit, busy } = useSubmit(async () => {
-    await api('/buildings/', { method: 'POST', body: values })
-    toast('ساختمان ثبت شد و شما مدیر آن هستید.')
-    onDone()
+    const data = await api('/buildings/', { method: 'POST', body: values })
+    toast('ساختمان ثبت شد. حالا همسایه‌ها را دعوت کنید.')
+    navigate(`/buildings/${data.building_id}/manage`)
   })
   return (
     <Modal title="ثبت ساختمان جدید" onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="نام ساختمان" required {...bind('name')} />
         <Field label="شهر" required {...bind('city')} />
-        <Field label="آدرس کامل" textarea {...bind('address')} />
         <Field label="کد پستی" numeric maxLength={10} required {...bind('postal_code')} />
+        <Field label="آدرس (اختیاری)" textarea {...bind('address')} />
         <Submit busy={busy}>ثبت ساختمان</Submit>
       </form>
     </Modal>

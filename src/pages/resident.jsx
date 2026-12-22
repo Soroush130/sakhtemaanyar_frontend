@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import { Building2, CalendarDays, House, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, fa, faText, latin, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
-import { Badge, Field, FilePicker, Load, Modal, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { Badge, Field, FilePicker, Load, Modal, MoneyField, More, Submit, useFields, useSubmit, useToast } from '../components/ui'
 
 export const residentLinks = (id) => [
-  [`/units/${id}`, 'داشبورد'],
-  [`/units/${id}/maintenance`, 'درخواست تعمیر'],
-  [`/units/${id}/events`, 'رویدادها'],
-  ['/buildings', 'تغییر واحد'],
+  [`/units/${id}`, 'خانه', House, true],
+  [`/units/${id}/maintenance`, 'تعمیرات', Wrench, true],
+  [`/units/${id}/events`, 'رویدادها', CalendarDays, true],
+  ['/buildings?all=1', 'ساختمان‌های من', Building2],
 ]
 
 const rest = (part) => (part.debt > 0 ? `${fa(part.owed)} بدهکار` : part.credit > 0 ? `${fa(part.credit)} بستانکار` : 'تسویه')
@@ -32,23 +33,31 @@ export default function ResidentDashboard() {
             const { month, total } = data
             const debt = total.owed
             const pending = data.payments.filter((p) => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0)
+            const remaining = Math.max(Math.round(debt - pending), 0)
             return (
               <div className="d-grid gap-3">
                 <section className="card p-4 text-center">
-                  <span className="muted">{debt > 0 ? 'بدهی شما از ابتدا' : total.credit > 0 ? 'بستانکاری شما' : 'وضعیت تسویه'}</span>
-                  <p className={`display-5 fw-bold mb-0 ${debt > 0 ? 'text-danger' : 'text-success'}`}>{fa(debt > 0 ? debt : total.credit)}</p>
-                  <span className="muted small mb-3">تومان</span>
-                  <table className="sy-balance">
-                    <thead><tr><th /><th>{faText(data.month_name)}</th><th>از ابتدا</th></tr></thead>
-                    <tbody>
-                      <tr><th>سهم هزینه</th><td>{fa(month.expense)}</td><td>{fa(total.expense)}</td></tr>
-                      <tr><th>پرداخت تأیید شده</th><td>{fa(month.paid)}</td><td>{fa(total.paid)}</td></tr>
-                      <tr><th>مانده</th><td>{rest(month)}</td><td>{rest(total)}</td></tr>
-                    </tbody>
-                  </table>
-                  {pending > 0 && <div className="alert alert-warning mt-3 mb-0 small">{toman(pending)} پرداخت شما در انتظار تأیید مدیر است.</div>}
-                  <button type="button" className="btn btn-primary mt-3" disabled={debt <= 0} onClick={() => setPaying(true)}>ثبت پرداخت</button>
+                  <span className="muted">{debt > 0 ? 'بدهی شما' : total.credit > 0 ? 'بستانکار هستید' : 'بدهی ندارید'}</span>
+                  <p className={`display-4 fw-bold mb-0 ${debt > 0 ? 'text-danger' : 'text-success'}`}>{fa(debt > 0 ? debt : total.credit)}</p>
+                  <span className="muted">تومان</span>
+                  {pending > 0 && <div className="alert alert-warning mt-3 mb-0">{toman(pending)} ثبت کرده‌اید و منتظر تأیید مدیر است.</div>}
+                  {remaining > 0 && (
+                    <button type="button" className="btn btn-primary btn-lg mt-3" onClick={() => setPaying(true)}>
+                      واریز کردم، ثبت می‌کنم
+                    </button>
+                  )}
+                  <More label="جزئیات حساب">
+                    <table className="sy-balance">
+                      <thead><tr><th /><th>{faText(data.month_name)}</th><th>از ابتدا</th></tr></thead>
+                      <tbody>
+                        <tr><th>سهم هزینه</th><td>{fa(month.expense)}</td><td>{fa(total.expense)}</td></tr>
+                        <tr><th>پرداخت تأیید شده</th><td>{fa(month.paid)}</td><td>{fa(total.paid)}</td></tr>
+                        <tr><th>مانده</th><td>{rest(month)}</td><td>{rest(total)}</td></tr>
+                      </tbody>
+                    </table>
+                  </More>
                 </section>
+                <Link to={`/units/${unitId}/maintenance?new=1`} className="btn btn-outline-primary btn-lg"><Wrench size={20} /> چیزی خراب شده؟ خبر بدهید</Link>
 
                 <section className="card p-3">
                   <h2 className="h6 fw-bold">هزینه‌های {faText(data.month_name)}</h2>
@@ -74,7 +83,7 @@ export default function ResidentDashboard() {
                     </div>
                   ))}
                 </section>
-                {paying && <PayModal unitId={unitId} debt={debt} onClose={() => setPaying(false)}
+                {paying && <PayModal unitId={unitId} debt={remaining} onClose={() => setPaying(false)}
                                      onDone={() => { setPaying(false); state.reload() }} />}
               </div>
             )
@@ -87,22 +96,24 @@ export default function ResidentDashboard() {
 
 function PayModal({ unitId, debt, onClose, onDone }) {
   const toast = useToast()
-  const [values, bind] = useFields({ amount: String(Math.round(debt)), description: '' })
+  const [values, bind] = useFields({ amount: String(debt), description: '' })
   const [files, setFiles] = useState([])
   const { submit, busy } = useSubmit(async () => {
-    if (Number(latin(values.amount)) > Math.round(debt)) throw new Error(`مبلغ نمی‌تواند از بدهی (${toman(debt)}) بیشتر باشد.`)
+    if (!Number(values.amount)) throw new Error('مبلغ را وارد کنید.')
+    if (Number(values.amount) > debt) throw new Error(`مبلغ نمی‌تواند از بدهی (${toman(debt)}) بیشتر باشد.`)
     const data = await api(`/units/${unitId}/payments/`, { method: 'POST', body: formData(values, files) })
     toast(data.message)
     onDone()
   })
   return (
-    <Modal title="ثبت پرداخت" onClose={onClose}>
-      <p className="muted small">پرداخت شما پس از تأیید مدیر اعمال می‌شود.</p>
+    <Modal title="چقدر واریز کردید؟" onClose={onClose}>
       <form onSubmit={submit}>
-        <Field label="مبلغ پرداختی (تومان)" numeric required {...bind('amount')} />
-        <Field label="توضیح (اختیاری)" textarea placeholder="مثال: کارت به کارت از بانک ملت" {...bind('description')} />
-        <FilePicker label="رسید پرداخت" files={files} onChange={setFiles} />
-        <Submit busy={busy}>ثبت پرداخت</Submit>
+        <MoneyField label="مبلغ" {...bind('amount')} />
+        <FilePicker label="عکس رسید (اگر دارید)" files={files} onChange={setFiles} />
+        <More label="افزودن توضیح">
+          <Field aria-label="توضیح" textarea placeholder="مثال: کارت به کارت از بانک ملت" {...bind('description')} />
+        </More>
+        <Submit busy={busy} className="btn btn-primary btn-lg w-100">ثبت پرداخت</Submit>
       </form>
     </Modal>
   )

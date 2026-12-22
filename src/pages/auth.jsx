@@ -20,15 +20,25 @@ function Screen({ title, subtitle, children }) {
   )
 }
 
+/** A visible password saves a second "repeat it" field. */
+function PasswordField(props) {
+  const [shown, setShown] = useState(false)
+  return (
+    <div className="mb-3">
+      <Field {...props} className="mb-1" type={shown ? 'text' : 'password'} />
+      <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setShown(!shown)}>{shown ? 'پنهان کردن رمز' : 'نمایش رمز'}</button>
+    </div>
+  )
+}
+
 const phoneProps = { label: 'شماره تلفن', numeric: true, placeholder: '09123456789', maxLength: 11, autoComplete: 'tel', required: true }
 
 export function Login() {
   const { user, setUser } = useAuth()
   const location = useLocation()
   const [values, bind] = useFields({ phone: '', password: '' })
-  const [remember, setRemember] = useState(false)
   const { submit, busy, errors } = useSubmit(async () => {
-    const data = await api('/auth/login/', { method: 'POST', body: { ...values, remember } })
+    const data = await api('/auth/login/', { method: 'POST', body: { ...values, remember: true } })
     setUser(data.user)
   })
   if (user) return <Navigate to={location.state?.from || '/buildings'} replace />
@@ -37,30 +47,27 @@ export function Login() {
     <Screen title="خوش برگشتید" subtitle="برای ادامه وارد حساب خود شوید">
       <form onSubmit={submit} noValidate>
         <Field {...phoneProps} {...bind('phone')} error={errors.phone} />
-        <Field label="رمز عبور" type="password" autoComplete="current-password" {...bind('password')} error={errors.password} />
-        <div className="d-flex justify-content-between small mb-3">
-          <label className="form-check">
-            <input type="checkbox" className="form-check-input" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            <span className="form-check-label">مرا به خاطر بسپار</span>
-          </label>
-          <Link to="/forgot-password">فراموشی رمز عبور؟</Link>
-        </div>
+        <PasswordField label="رمز عبور" autoComplete="current-password" {...bind('password')} error={errors.password} />
+        <p className="small mb-3"><Link to="/forgot-password">رمز را فراموش کرده‌ام</Link></p>
         <Submit busy={busy}>ورود به حساب</Submit>
       </form>
-      <p className="text-center small mt-3 mb-0">حساب کاربری ندارید؟ <Link to="/register">ثبت‌نام کنید</Link></p>
+      <p className="text-center small mt-3 mb-0">حساب کاربری ندارید؟ <Link to="/register" state={location.state}>ثبت‌نام کنید</Link></p>
     </Screen>
   )
 }
 
 export function Register() {
-  const navigate = useNavigate()
+  const { user, setUser, refresh } = useAuth()
+  const location = useLocation()
   const toast = useToast()
-  const [values, bind] = useFields({ phone: '', first_name: '', last_name: '', password: '', confirm_password: '' })
+  const [values, bind] = useFields({ phone: '', first_name: '', last_name: '', password: '' })
   const { submit, busy, errors } = useSubmit(async () => {
-    const data = await api('/auth/register/', { method: 'POST', body: values })
+    const data = await api('/auth/register/', { method: 'POST', body: { ...values, confirm_password: values.password } })
     toast(data.message)
-    navigate('/login')
+    await refresh() // signing in gives a new CSRF token
+    setUser(data.user)
   })
+  if (user) return <Navigate to={location.state?.from || '/buildings'} replace />
   return (
     <Screen title="ایجاد حساب کاربری" subtitle="اطلاعات خود را وارد کنید">
       <form onSubmit={submit} noValidate>
@@ -69,11 +76,10 @@ export function Register() {
           <div className="col"><Field label="نام" autoComplete="given-name" {...bind('first_name')} error={errors.first_name} /></div>
           <div className="col"><Field label="نام خانوادگی" autoComplete="family-name" {...bind('last_name')} error={errors.last_name} /></div>
         </div>
-        <Field label="رمز عبور" type="password" hint="حداقل ۸ کاراکتر" autoComplete="new-password" {...bind('password')} error={errors.password} />
-        <Field label="تکرار رمز عبور" type="password" autoComplete="new-password" {...bind('confirm_password')} error={errors.confirm_password} />
+        <PasswordField label="رمز عبور" hint="حداقل ۸ حرف یا عدد" autoComplete="new-password" {...bind('password')} error={errors.password} />
         <Submit busy={busy}>ثبت‌نام</Submit>
       </form>
-      <p className="text-center small mt-3 mb-0">قبلاً حساب دارید؟ <Link to="/login">وارد شوید</Link></p>
+      <p className="text-center small mt-3 mb-0">قبلاً حساب دارید؟ <Link to="/login" state={location.state}>وارد شوید</Link></p>
     </Screen>
   )
 }

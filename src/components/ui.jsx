@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
-import { faText, latin } from '../lib/format'
+import { fa, faText, latin } from '../lib/format'
 
 /* ── Toasts ── */
 const ToastContext = createContext(() => {})
@@ -83,6 +83,39 @@ export function Field({ label, error, numeric, textarea, options, onChange, hint
     </label>
   )
 }
+
+/** Amount in toman, grouped while typing so big numbers are easy to check. value: Latin digits. */
+export function MoneyField({ label, value, onChange, ...props }) {
+  return (
+    <label className="d-block mb-3">
+      <span className="form-label d-block">{label}</span>
+      <span className="money">
+        <input className="form-control" inputMode="numeric" dir="ltr" value={value ? fa(Number(value)) : ''}
+               onChange={(e) => onChange(latin(e.target.value).replace(/\D/g, '').slice(0, 9))} {...props} />
+        <span>تومان</span>
+      </span>
+    </label>
+  )
+}
+
+/** A few big buttons instead of a drop-down: every choice is visible and one tap away. */
+export function Chips({ label, options, value, onChange }) {
+  return (
+    <div className="mb-3">
+      <span className="form-label d-block">{label}</span>
+      <div className="chips" role="group" aria-label={label}>
+        {options.map(([key, text]) => (
+          <button type="button" key={key} aria-pressed={value === key} onClick={() => onChange(key)}>{text}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Optional fields stay out of the way until asked for. */
+export const More = ({ label, children }) => (
+  <details className="more mb-3"><summary>{label}</summary>{children}</details>
+)
 
 /** Controlled values for a small form: const [values, bind] = useFields({...}) */
 export function useFields(initial) {

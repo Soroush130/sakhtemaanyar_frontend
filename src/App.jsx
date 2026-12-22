@@ -19,6 +19,7 @@ function Private({ children }) {
 
 const PRIVATE = [
   ['/buildings', <SelectBuilding />],
+  ['/join/:buildingId', <SelectBuilding />],
   ['/profile', <Profile />],
   ['/notifications', <Notifications />],
   ['/buildings/:buildingId/manage', <ManagerDashboard />],

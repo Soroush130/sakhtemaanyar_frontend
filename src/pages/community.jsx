@@ -1,16 +1,17 @@
 /* Maintenance requests and events, for both managers and residents. */
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, formData } from '../lib/api'
 import { date, dateTime, faText, jalali, MONTHS } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
-import { Attachments, Badge, Empty, Field, FilePicker, Load, Modal, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import { managerLinks } from './manager'
 import { residentLinks } from './resident'
 
 const STATUSES = [['pending', 'در انتظار بررسی'], ['in_progress', 'در حال انجام'], ['completed', 'انجام شده'], ['rejected', 'رد شده']]
-const PRIORITIES = [['low', 'کم'], ['medium', 'معمولی (برنامه هفتگی)'], ['high', 'زیاد (بررسی سریع)'], ['urgent', 'فوری (خطر خسارت)']]
+const TOPICS = ['آسانسور', 'آب و لوله', 'برق و روشنایی', 'گاز', 'در و آیفون', 'نظافت', 'سایر'].map((t) => [t, t])
+const PRIORITIES = [['medium', 'عادی'], ['urgent', 'فوری']]
 
 /** The same page serves /buildings/:buildingId/... (manager) and /units/:unitId/... (resident). */
 function useScope() {
@@ -34,7 +35,8 @@ export function MaintenanceList() {
   const { manager, base, links } = useScope()
   const [filters, setFilters] = useState({ status: '', page: 1 })
   const state = useApi(`${base}/maintenance/?${new URLSearchParams(filters)}`)
-  const [creating, setCreating] = useState(false)
+  const [params] = useSearchParams()
+  const [creating, setCreating] = useState(!manager && params.has('new'))
 
   return (
     <Frame title="درخواست‌های تعمیر" state={state} links={links}>
@@ -43,7 +45,7 @@ export function MaintenanceList() {
           <div className="d-flex gap-2 align-items-start mb-3">
             <Field aria-label="وضعیت" className="flex-grow-1" value={filters.status} options={[['', 'همه وضعیت‌ها'], ...STATUSES]}
                    onChange={(status) => setFilters({ status, page: 1 })} />
-            {!manager && <button type="button" className="btn btn-primary text-nowrap" onClick={() => setCreating(true)}>ثبت درخواست</button>}
+            {!manager && <button type="button" className="btn btn-primary text-nowrap" onClick={() => setCreating(true)}>خبر خرابی</button>}
           </div>
           {data.requests.length === 0 && <Empty>درخواستی در این دسته وجود ندارد.</Empty>}
           {data.requests.map((r) => (
@@ -66,21 +68,26 @@ export function MaintenanceList() {
 
 function RequestModal({ base, onClose, onDone }) {
   const toast = useToast()
-  const [values, bind] = useFields({ title: '', description: '', priority: 'medium' })
+  const [values, bind] = useFields({ topic: '', description: '', priority: 'medium' })
   const [files, setFiles] = useState([])
-  const { submit, busy, errors } = useSubmit(async () => {
-    await api(`${base}/maintenance/`, { method: 'POST', body: formData(values, files) })
-    toast('درخواست ثبت شد.')
+  const { submit, busy } = useSubmit(async () => {
+    const { topic, description, priority } = values
+    if (!topic) throw new Error('بگویید مشکل از کجاست.')
+    const title = topic === 'سایر' ? description.trim().slice(0, 60) || 'مشکل دیگر' : `مشکل ${topic}`
+    await api(`${base}/maintenance/`, { method: 'POST', body: formData({ title, description: description.trim() || title, priority }, files) })
+    toast('به مدیر خبر داده شد.')
     onDone()
   })
   return (
-    <Modal title="ثبت گزارش فنی" onClose={onClose}>
+    <Modal title="چه چیزی خراب شده؟" onClose={onClose}>
       <form onSubmit={submit}>
-        <Field label="موضوع مشکل" placeholder="مثلاً: نشتی شیر آب" {...bind('title')} error={errors.title} />
-        <Field label="توضیحات" textarea {...bind('description')} error={errors.description} />
-        <Field label="میزان فوریت" options={PRIORITIES} {...bind('priority')} />
-        <FilePicker label="تصویر یا مدرک (اختیاری)" files={files} onChange={setFiles} />
-        <Submit busy={busy}>ثبت درخواست</Submit>
+        <Chips label="مشکل از کجاست؟" options={TOPICS} {...bind('topic')} />
+        <Chips label="چقدر عجله دارد؟" options={PRIORITIES} {...bind('priority')} />
+        <More label="توضیح یا عکس">
+          <Field label="توضیح" textarea {...bind('description')} />
+          <FilePicker label="عکس" files={files} onChange={setFiles} />
+        </More>
+        <Submit busy={busy} className="btn btn-primary btn-lg w-100">ارسال به مدیر</Submit>
       </form>
     </Modal>
   )
