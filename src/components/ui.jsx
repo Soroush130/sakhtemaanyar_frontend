@@ -1,0 +1,160 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { faText, latin } from '../lib/format'
+
+/* ── Toasts ── */
+const ToastContext = createContext(() => {})
+export const useToast = () => useContext(ToastContext)
+
+export function ToastProvider({ children }) {
+  const [items, setItems] = useState([])
+  const show = useCallback((message, bad = false) => {
+    const id = Math.random()
+    setItems((list) => [...list, { id, message, bad }])
+    setTimeout(() => setItems((list) => list.filter((i) => i.id !== id)), 4000)
+  }, [])
+  return (
+    <ToastContext.Provider value={show}>
+      {children}
+      <div className="toast-stack" role="status">
+        {items.map((i) => <div key={i.id} className={`toast-note${i.bad ? ' bad' : ''}`}>{i.message}</div>)}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+
+/** Native <dialog>: focus trap and Escape come with the browser. */
+export function Modal({ title, onClose, children }) {
+  const ref = useRef(null)
+  useEffect(() => { if (!ref.current.open) ref.current.showModal() }, [])
+  return (
+    <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      <div className="p-4">
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h2 className="h5 fw-bold m-0">{title}</h2>
+          <button type="button" className="btn btn-sm" onClick={onClose} aria-label="بستن"><X size={18} /></button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+/** A form that runs an async submit, keeps the button busy and collects server errors. */
+export function useSubmit(action) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const [errors, setErrors] = useState({})
+  const submit = async (event) => {
+    event?.preventDefault()
+    const form = event?.currentTarget
+    setBusy(true)
+    setErrors({})
+    try {
+      await action(form)
+    } catch (e) {
+      setErrors(e.errors || {})
+      toast(e.message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { submit, busy, errors }
+}
+
+export function Field({ label, error, numeric, textarea, options, onChange, hint, className = 'mb-3', ...props }) {
+  const Tag = textarea ? 'textarea' : options ? 'select' : 'input'
+  const change = (e) => onChange?.(numeric ? latin(e.target.value) : e.target.value)
+  return (
+    <label className={`d-block ${className}`}>
+      {label && <span className="form-label d-block">{label}</span>}
+      <Tag
+        className={`${options ? 'form-select' : 'form-control'}${error ? ' is-invalid' : ''}`}
+        inputMode={numeric ? 'numeric' : undefined}
+        dir={numeric ? 'ltr' : undefined}
+        rows={textarea ? 3 : undefined}
+        onChange={change}
+        {...props}
+      >
+        {options?.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </Tag>
+      {hint && !error && <span className="form-text">{hint}</span>}
+      {error && <span className="invalid-feedback d-block">{error}</span>}
+    </label>
+  )
+}
+
+/** Controlled values for a small form: const [values, bind] = useFields({...}) */
+export function useFields(initial) {
+  const [values, setValues] = useState(initial)
+  const bind = (name) => ({ name, value: values[name], onChange: (v) => setValues((s) => ({ ...s, [name]: v })) })
+  return [values, bind, setValues]
+}
+
+export function FilePicker({ label, files, onChange }) {
+  return (
+    <label className="d-block mb-3">
+      <span className="form-label d-block">{label}</span>
+      <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" className="form-control"
+             onChange={(e) => onChange(e.target.files)} />
+      <span className="form-text">
+        حداکثر ۵ فایل، هر کدام تا ۵ مگابایت (PDF، JPG، PNG){files.length > 0 && ` — ${faText(files.length)} فایل انتخاب شد`}
+      </span>
+    </label>
+  )
+}
+
+export function Attachments({ items }) {
+  if (!items?.length) return null
+  return (
+    <div className="mb-3">
+      <div className="muted small mb-1">فایل‌های ضمیمه</div>
+      <div className="d-flex flex-wrap gap-2">
+        {items.map((a) => (
+          <a key={a.id} className="btn btn-sm btn-outline-primary" href={a.url} target="_blank" rel="noreferrer">
+            {a.name}
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function Submit({ busy, children, className = 'btn btn-primary w-100', ...props }) {
+  return <button type="submit" className={className} disabled={busy} {...props}>{busy ? 'کمی صبر کنید…' : children}</button>
+}
+
+/** Loading and error states of useApi. */
+export function Load({ state, children }) {
+  if (state.error) {
+    return (
+      <div className="alert alert-danger m-3" role="alert">
+        {state.error.message}{' '}
+        <button type="button" className="btn btn-sm btn-outline-danger" onClick={state.reload}>تلاش دوباره</button>
+      </div>
+    )
+  }
+  if (!state.data) return <div className="text-center muted py-5">در حال بارگذاری…</div>
+  return children(state.data)
+}
+
+export const Empty = ({ children }) => <div className="card p-4 text-center muted">{children}</div>
+
+const COLORS = {
+  approved: 'success', completed: 'success', pending: 'warning', in_progress: 'info', rejected: 'danger',
+  urgent: 'danger', high: 'warning', medium: 'secondary', low: 'secondary',
+}
+export const Badge = ({ code, children }) => (
+  <span className={`badge text-bg-${COLORS[code] || 'secondary'}`}>{children}</span>
+)
+
+export function Pager({ page, pages, onPage }) {
+  if (!pages || pages < 2) return null
+  return (
+    <nav className="d-flex justify-content-center align-items-center gap-3 mt-3">
+      <button type="button" className="btn btn-sm btn-outline-primary" disabled={page <= 1} onClick={() => onPage(page - 1)}>قبلی</button>
+      <span className="small muted">{faText(page)} از {faText(pages)}</span>
+      <button type="button" className="btn btn-sm btn-outline-primary" disabled={page >= pages} onClick={() => onPage(page + 1)}>بعدی</button>
+    </nav>
+  )
+}

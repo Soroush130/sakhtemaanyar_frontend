@@ -1,0 +1,16 @@
+{
+  "name": "ساختمون یار",
+  "short_name": "ساختمون یار",
+  "description": "پلتفرم جامع مدیریت هوشمند ساختمان",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "fa-IR",
+  "theme_color": "#5a2415",
+  "background_color": "#f4e8da",
+  "icons": [
+    { "src": "/images/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/web-app-manifest-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

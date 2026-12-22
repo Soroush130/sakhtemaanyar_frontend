@@ -1,0 +1,14 @@
+# Web server. Start the backend compose project first: it creates the "sakhtemoonyar" network.
+name: sakhtemoonyar-frontend
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-80}:80"
+
+networks:
+  default:
+    name: sakhtemoonyar
+    external: true

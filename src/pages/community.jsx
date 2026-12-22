@@ -1,0 +1,229 @@
+/* Maintenance requests and events, for both managers and residents. */
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api, formData } from '../lib/api'
+import { date, dateTime, faText, jalali, MONTHS } from '../lib/format'
+import { useApi, useTitle } from '../lib/hooks'
+import { TopBar } from '../components/layout'
+import { Attachments, Badge, Empty, Field, FilePicker, Load, Modal, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { managerLinks } from './manager'
+import { residentLinks } from './resident'
+
+const STATUSES = [['pending', 'در انتظار بررسی'], ['in_progress', 'در حال انجام'], ['completed', 'انجام شده'], ['rejected', 'رد شده']]
+const PRIORITIES = [['low', 'کم'], ['medium', 'معمولی (برنامه هفتگی)'], ['high', 'زیاد (بررسی سریع)'], ['urgent', 'فوری (خطر خسارت)']]
+
+/** The same page serves /buildings/:buildingId/... (manager) and /units/:unitId/... (resident). */
+function useScope() {
+  const { buildingId, unitId } = useParams()
+  return buildingId
+    ? { manager: true, base: `/buildings/${buildingId}`, links: managerLinks(buildingId) }
+    : { manager: false, base: `/units/${unitId}`, links: residentLinks(unitId) }
+}
+
+function Frame({ title, state, links, children }) {
+  useTitle(title)
+  return (
+    <>
+      <TopBar title={title} subtitle={state.data?.building?.name} links={links} />
+      <main className="page page-narrow"><Load state={state}>{children}</Load></main>
+    </>
+  )
+}
+
+export function MaintenanceList() {
+  const { manager, base, links } = useScope()
+  const [filters, setFilters] = useState({ status: '', page: 1 })
+  const state = useApi(`${base}/maintenance/?${new URLSearchParams(filters)}`)
+  const [creating, setCreating] = useState(false)
+
+  return (
+    <Frame title="درخواست‌های تعمیر" state={state} links={links}>
+      {(data) => (
+        <>
+          <div className="d-flex gap-2 align-items-start mb-3">
+            <Field aria-label="وضعیت" className="flex-grow-1" value={filters.status} options={[['', 'همه وضعیت‌ها'], ...STATUSES]}
+                   onChange={(status) => setFilters({ status, page: 1 })} />
+            {!manager && <button type="button" className="btn btn-primary text-nowrap" onClick={() => setCreating(true)}>ثبت درخواست</button>}
+          </div>
+          {data.requests.length === 0 && <Empty>درخواستی در این دسته وجود ندارد.</Empty>}
+          {data.requests.map((r) => (
+            <Link key={r.id} to={`/maintenance/${r.id}`} className="card p-3 mb-2 text-decoration-none">
+              <div className="d-flex justify-content-between gap-2">
+                <strong>{r.title}</strong><Badge code={r.status}>{r.status_label}</Badge>
+              </div>
+              <div className="small muted">
+                واحد {faText(r.unit_number)} · {r.resident} · {date(r.created_at)} · اولویت {r.priority_label}
+              </div>
+            </Link>
+          ))}
+          <Pager page={data.page} pages={data.pages} onPage={(page) => setFilters((f) => ({ ...f, page }))} />
+          {creating && <RequestModal base={base} onClose={() => setCreating(false)} onDone={() => { setCreating(false); state.reload() }} />}
+        </>
+      )}
+    </Frame>
+  )
+}
+
+function RequestModal({ base, onClose, onDone }) {
+  const toast = useToast()
+  const [values, bind] = useFields({ title: '', description: '', priority: 'medium' })
+  const [files, setFiles] = useState([])
+  const { submit, busy, errors } = useSubmit(async () => {
+    await api(`${base}/maintenance/`, { method: 'POST', body: formData(values, files) })
+    toast('درخواست ثبت شد.')
+    onDone()
+  })
+  return (
+    <Modal title="ثبت گزارش فنی" onClose={onClose}>
+      <form onSubmit={submit}>
+        <Field label="موضوع مشکل" placeholder="مثلاً: نشتی شیر آب" {...bind('title')} error={errors.title} />
+        <Field label="توضیحات" textarea {...bind('description')} error={errors.description} />
+        <Field label="میزان فوریت" options={PRIORITIES} {...bind('priority')} />
+        <FilePicker label="تصویر یا مدرک (اختیاری)" files={files} onChange={setFiles} />
+        <Submit busy={busy}>ثبت درخواست</Submit>
+      </form>
+    </Modal>
+  )
+}
+
+export function MaintenanceDetail() {
+  const { requestId } = useParams()
+  const state = useApi(`/maintenance/${requestId}/`)
+  useTitle('جزئیات درخواست')
+  const data = state.data
+  const back = data && (data.is_manager ? `/buildings/${data.building_id}/maintenance` : `/units/${data.unit_id}/maintenance`)
+  return (
+    <>
+      <TopBar title="جزئیات درخواست" subtitle={data && `کد پیگیری ${faText(data.id)}`} back={back || '/buildings'} />
+      <main className="page page-narrow">
+        <Load state={state}>{(item) => <RequestView item={item} reload={state.reload} />}</Load>
+      </main>
+    </>
+  )
+}
+
+function RequestView({ item, reload }) {
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [confirming, setConfirming] = useState(false)
+  const [values, bind] = useFields({ status: item.status, admin_comment: item.admin_comment })
+  const { submit, busy } = useSubmit(async () => {
+    await api(`/maintenance/${item.id}/`, { method: 'PATCH', body: values })
+    toast('وضعیت ثبت شد.')
+    reload()
+  })
+  const remove = useSubmit(async () => {
+    await api(`/maintenance/${item.id}/`, { method: 'DELETE' })
+    toast('درخواست حذف شد.')
+    navigate(`/buildings/${item.building_id}/maintenance`)
+  })
+  return (
+    <div className="d-grid gap-3">
+      <section className="card p-3">
+        <div className="d-flex gap-2 mb-2"><Badge code={item.status}>{item.status_label}</Badge><Badge code={item.priority}>اولویت {item.priority_label}</Badge></div>
+        <h2 className="h5 fw-bold">{item.title}</h2>
+        <p className="small muted">واحد {faText(item.unit_number)} · {item.resident} · {dateTime(item.created_at)}</p>
+        <p style={{ whiteSpace: 'pre-line' }}>{item.description}</p>
+        <Attachments items={item.attachments} />
+        <hr />
+        <div className="small muted">پاسخ مدیریت</div>
+        <p className="mb-0" style={{ whiteSpace: 'pre-line' }}>{item.admin_comment || 'هنوز پاسخی ثبت نشده است.'}</p>
+      </section>
+      {item.is_manager && (
+        <form className="card p-3" onSubmit={submit}>
+          <Field label="وضعیت درخواست" options={STATUSES} {...bind('status')} />
+          <Field label="پاسخ به ساکن" textarea {...bind('admin_comment')} />
+          <Submit busy={busy}>ثبت و به‌روزرسانی</Submit>
+          <button type="button" className="btn btn-outline-danger mt-2" onClick={() => setConfirming(true)}>حذف درخواست</button>
+        </form>
+      )}
+      {confirming && (
+        <Modal title="حذف درخواست" onClose={() => setConfirming(false)}>
+          <p>این درخواست برای همیشه حذف شود؟</p>
+          <button type="button" className="btn btn-danger" disabled={remove.busy} onClick={remove.submit}>بله، حذف کن</button>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+export function Events() {
+  const { manager, base, links } = useScope()
+  const [page, setPage] = useState(1)
+  const state = useApi(`${base}/events/?page=${page}`)
+  const [editing, setEditing] = useState(null) // an event, or {} for a new one
+
+  return (
+    <Frame title="رویدادها و جلسات" state={state} links={links}>
+      {(data) => (
+        <>
+          {manager && <button type="button" className="btn btn-primary mb-3" onClick={() => setEditing({})}>رویداد جدید</button>}
+          {data.events.length === 0 && <Empty>{manager ? 'اولین رویداد را ثبت کنید تا ساکنین مطلع شوند.' : 'رویدادی برای نمایش نیست.'}</Empty>}
+          {data.events.map((e) => (
+            <article key={e.id} className="card p-3 mb-2">
+              <div className="d-flex justify-content-between gap-2">
+                <h2 className="h6 fw-bold mb-1">{e.title}</h2>
+                {manager && <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(e)}>ویرایش</button>}
+              </div>
+              <div className="small muted">
+                {date(`${e.date}T12:00:00`)}
+                {e.time && ` · ساعت ${faText(e.time)}`}
+                {e.location && ` · ${e.location}`}
+              </div>
+              {e.description && <p className="mb-0 mt-2" style={{ whiteSpace: 'pre-line' }}>{e.description}</p>}
+            </article>
+          ))}
+          <Pager page={data.page} pages={data.pages} onPage={setPage} />
+          {editing && <EventModal base={base} event={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); state.reload() }} />}
+        </>
+      )}
+    </Frame>
+  )
+}
+
+function EventModal({ base, event, onClose, onDone }) {
+  const toast = useToast()
+  const start = jalali(event.date ? new Date(`${event.date}T12:00:00`) : new Date())
+  const [values, bind] = useFields({
+    title: event.title || '', description: event.description || '', time: event.time || '', location: event.location || '',
+    year: String(start.year), month: String(start.month), day: String(start.day),
+  })
+  const [confirming, setConfirming] = useState(false)
+
+  const { submit, busy, errors } = useSubmit(async () => {
+    const { year, month, day, ...body } = values
+    body.jalali_date = `${year}/${month}/${day}`
+    await api(event.id ? `/events/${event.id}/` : `${base}/events/`, { method: event.id ? 'PUT' : 'POST', body })
+    toast('رویداد ذخیره شد.')
+    onDone()
+  })
+  const remove = useSubmit(async () => {
+    await api(`/events/${event.id}/`, { method: 'DELETE' })
+    toast('رویداد حذف شد.')
+    onDone()
+  })
+
+  const now = jalali().year
+  const years = [...new Set([start.year, now, now + 1])].sort().map((y) => [String(y), faText(y)])
+  const days = Array.from({ length: Number(values.month) <= 6 ? 31 : 30 }, (_, i) => [String(i + 1), faText(i + 1)])
+
+  return (
+    <Modal title={event.id ? 'ویرایش رویداد' : 'رویداد جدید'} onClose={onClose}>
+      <form onSubmit={submit}>
+        <Field label="عنوان برنامه" {...bind('title')} error={errors.title} />
+        <div className="row g-2">
+          <div className="col-3"><Field label="روز" options={days} {...bind('day')} /></div>
+          <div className="col-5"><Field label="ماه" options={MONTHS.map((m, i) => [String(i + 1), m])} {...bind('month')} /></div>
+          <div className="col-4"><Field label="سال" options={years} {...bind('year')} /></div>
+        </div>
+        {errors.jalali_date && <p className="text-danger small">{errors.jalali_date}</p>}
+        <Field label="ساعت (اختیاری)" type="time" {...bind('time')} error={errors.time} />
+        <Field label="محل برگزاری" {...bind('location')} />
+        <Field label="توضیحات" textarea {...bind('description')} />
+        <Submit busy={busy}>ذخیره رویداد</Submit>
+      </form>
+      {event.id && !confirming && <button type="button" className="btn btn-outline-danger w-100 mt-2" onClick={() => setConfirming(true)}>حذف رویداد</button>}
+      {confirming && <button type="button" className="btn btn-danger w-100 mt-2" disabled={remove.busy} onClick={remove.submit}>برای حذف دوباره بزنید</button>}
+    </Modal>
+  )
+}

@@ -1,0 +1,60 @@
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { VersionToast } from './components/layout'
+import { useAuth } from './lib/auth'
+import { Notifications, Profile } from './pages/account'
+import { ForgotPassword, Login, Register } from './pages/auth'
+import SelectBuilding from './pages/buildings'
+import { Events, MaintenanceDetail, MaintenanceList } from './pages/community'
+import Landing from './pages/landing'
+import { ManagerDashboard, Memberships, PaymentHistory, Units } from './pages/manager'
+import Report from './pages/report'
+import ResidentDashboard from './pages/resident'
+
+/** Signed-in pages. The server enforces access; this only sends visitors to the login page. */
+function Private({ children }) {
+  const { user } = useAuth()
+  const location = useLocation()
+  return user ? children : <Navigate to="/login" replace state={{ from: location.pathname }} />
+}
+
+const PRIVATE = [
+  ['/buildings', <SelectBuilding />],
+  ['/profile', <Profile />],
+  ['/notifications', <Notifications />],
+  ['/buildings/:buildingId/manage', <ManagerDashboard />],
+  ['/buildings/:buildingId/units', <Units />],
+  ['/buildings/:buildingId/memberships', <Memberships />],
+  ['/buildings/:buildingId/payments', <PaymentHistory />],
+  ['/buildings/:buildingId/report', <Report />],
+  ['/buildings/:buildingId/maintenance', <MaintenanceList />],
+  ['/buildings/:buildingId/events', <Events />],
+  ['/units/:unitId', <ResidentDashboard />],
+  ['/units/:unitId/maintenance', <MaintenanceList />],
+  ['/units/:unitId/events', <Events />],
+  ['/maintenance/:requestId', <MaintenanceDetail />],
+]
+
+export default function App() {
+  const { ready, user, error } = useAuth()
+  const location = useLocation()
+  if (!ready) return <div className="text-center muted py-5">در حال بارگذاری…</div>
+  if (error && !user && location.pathname !== '/') {
+    return <div className="alert alert-danger m-3">{error.message}</div>
+  }
+  return (
+    <>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        {PRIVATE.map(([path, page]) => (
+          // keyed by URL so a page never keeps state from another building or unit
+          <Route key={path} path={path} element={<Private><div key={location.pathname}>{page}</div></Private>} />
+        ))}
+        <Route path="*" element={<main className="auth"><div className="card text-center"><h1 className="h4">این صفحه پیدا نشد</h1><Link to="/">بازگشت به صفحه اصلی</Link></div></main>} />
+      </Routes>
+      <VersionToast />
+    </>
+  )
+}
