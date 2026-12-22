@@ -73,11 +73,11 @@ export default function Report() {
 
             <div className="card p-3 mb-3 table-responsive">
               <h2 className="h6 fw-bold">ریز هزینه‌ها</h2>
-              <table className="table">
+              <table className="table stack">
                 <thead><tr><th>عنوان</th><th>دسته</th><th>تاریخ</th><th>مبلغ</th><th>سهم هر ضریب</th></tr></thead>
                 <tbody>
                   {data.expense_items.map((item, i) => (
-                    <tr key={i}><td>{item.title}</td><td>{item.category}</td><td>{faText(item.date)}</td><td>{fa(item.amount)}</td><td>{fa(item.per_unit_share)}</td></tr>
+                    <tr key={i}><td data-label="عنوان">{item.title}</td><td data-label="دسته">{item.category}</td><td data-label="تاریخ">{faText(item.date)}</td><td data-label="مبلغ">{fa(item.amount)}</td><td data-label="سهم هر ضریب">{fa(item.per_unit_share)}</td></tr>
                   ))}
                   <tr><th colSpan={3}>جمع</th><th colSpan={2}>{toman(data.total_expense)}</th></tr>
                 </tbody>

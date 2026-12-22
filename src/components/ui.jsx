@@ -93,14 +93,19 @@ export function useFields(initial) {
 
 export function FilePicker({ label, files, onChange }) {
   return (
-    <label className="d-block mb-3">
+    <div className="mb-3">
       <span className="form-label d-block">{label}</span>
-      <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" className="form-control"
-             onChange={(e) => onChange(e.target.files)} />
-      <span className="form-text">
-        حداکثر ۵ فایل، هر کدام تا ۵ مگابایت (PDF، JPG، PNG){files.length > 0 && ` — ${faText(files.length)} فایل انتخاب شد`}
+      {/* The browser's own file button cannot be translated, so it is visually hidden. */}
+      <label className="btn btn-outline-primary btn-sm">
+        انتخاب فایل
+        <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" className="visually-hidden"
+               onChange={(e) => onChange(e.target.files)} />
+      </label>
+      <span className="small ms-2">
+        {files.length > 0 ? Array.from(files, (f) => f.name).join('، ') : 'فایلی انتخاب نشده'}
       </span>
-    </label>
+      <span className="form-text d-block">حداکثر ۵ فایل، هر کدام تا ۵ مگابایت (PDF، JPG، PNG)</span>
+    </div>
   )
 }
 

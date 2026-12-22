@@ -55,14 +55,14 @@ export function ManagerDashboard() {
             <h2 className="h6 fw-bold">هزینه‌های ساختمان</h2>
             {data.costs.length === 0 ? <p className="muted mb-0">هنوز هزینه‌ای ثبت نشده است.</p> : (
               <div className="table-responsive">
-                <table className="table table-hover">
+                <table className="table table-hover stack">
                   <thead><tr><th>عنوان</th><th>مبلغ</th><th>تاریخ</th><th>فایل‌ها</th></tr></thead>
                   <tbody>
                     {data.costs.map((c) => (
                       <tr key={c.id} className="clickable" onClick={() => setModal({ kind: 'costDetail', id: c.id })}>
-                        <td><button type="button" className="btn btn-link p-0">{c.title}</button></td>
-                        <td>{toman(c.amount)}</td><td>{date(c.created_at)}</td>
-                        <td>{c.files_count ? fa(c.files_count) : '—'}</td>
+                        <td data-label="عنوان"><button type="button" className="btn btn-link p-0">{c.title}</button></td>
+                        <td data-label="مبلغ">{toman(c.amount)}</td><td data-label="تاریخ">{date(c.created_at)}</td>
+                        <td data-label="فایل‌ها">{c.files_count ? fa(c.files_count) : '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -219,14 +219,14 @@ export function PaymentsTable({ payments, onChanged }) {
   return (
     <>
       <div className="table-responsive">
-        <table className="table table-hover">
+        <table className="table table-hover stack">
           <thead><tr><th>واحد</th><th>ساکن</th><th>مبلغ</th><th>تاریخ</th><th>وضعیت</th><th>تغییر وضعیت</th><th /></tr></thead>
           <tbody>
             {payments.map((p) => (
               <tr key={p.id}>
-                <td>{faText(p.unit_number)}</td><td>{p.resident}</td><td>{toman(p.amount)}</td><td>{date(p.created_at)}</td>
-                <td><Badge code={p.status}>{p.status_label}</Badge></td>
-                <td>
+                <td data-label="واحد">{faText(p.unit_number)}</td><td data-label="ساکن">{p.resident}</td><td data-label="مبلغ">{toman(p.amount)}</td><td data-label="تاریخ">{date(p.created_at)}</td>
+                <td data-label="وضعیت"><Badge code={p.status}>{p.status_label}</Badge></td>
+                <td data-label="تغییر وضعیت">
                   <select className="form-select form-select-sm w-auto" value={p.status} aria-label="تغییر وضعیت"
                           onChange={(e) => change(p.id, e.target.value)}>
                     {STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -321,19 +321,19 @@ export function Units() {
             <Field placeholder="جستجوی نام ساکن یا شماره واحد" aria-label="جستجو" value={query} onChange={setQuery} />
             {list.length === 0 ? <Empty>واحدی پیدا نشد.</Empty> : (
               <div className="card p-3 table-responsive">
-                <table className="table">
+                <table className="table stack">
                   <thead><tr><th>واحد</th><th>طبقه</th><th>ساکن</th><th>تماس</th><th>ضریب سهم</th><th>وضعیت</th><th>عملیات</th></tr></thead>
                   <tbody>
                     {list.map((u) => (
                       <tr key={u.id}>
-                        <td>{faText(u.number)}</td><td>{faText(u.floor)}</td><td>{u.resident}</td><td dir="ltr">{u.phone}</td><td>{fa(u.share)}</td>
-                        <td>
+                        <td data-label="واحد">{faText(u.number)}</td><td data-label="طبقه">{faText(u.floor)}</td><td data-label="ساکن">{u.resident}</td><td data-label="تماس" dir="ltr">{u.phone}</td><td data-label="ضریب سهم">{fa(u.share)}</td>
+                        <td data-label="وضعیت">
                           <button type="button" className={`btn btn-sm ${u.is_active ? 'btn-success' : 'btn-secondary'}`} title="تغییر وضعیت"
                                   onClick={() => call(u.id, { method: 'PATCH', body: { is_active: !u.is_active } }, 'وضعیت واحد تغییر کرد.')}>
                             {u.is_active ? 'فعال' : 'غیرفعال'}
                           </button>
                         </td>
-                        <td>
+                        <td data-label="عملیات">
                           <button type="button" className="btn btn-sm btn-outline-primary me-1" onClick={() => setEditing(u)}>ویرایش</button>
                           <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setRemoving(u)}>حذف</button>
                         </td>
@@ -402,16 +402,16 @@ export function Memberships() {
         </Empty>
       ) : (
         <div className="card p-3 table-responsive">
-          <table className="table">
+          <table className="table stack">
             <thead><tr><th>کاربر</th><th>واحد</th><th>پیام</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
             <tbody>
               {data.requests.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.user_name}<div className="small muted" dir="ltr">{r.user_phone}</div></td>
-                  <td>واحد {faText(r.unit_number)}، طبقه {faText(r.unit_floor)}</td>
-                  <td className="text-wrap">{r.message || '—'}</td>
-                  <td>{date(r.created_at)}</td>
-                  <td>
+                  <td data-label="کاربر">{r.user_name}<div className="small muted" dir="ltr">{r.user_phone}</div></td>
+                  <td data-label="واحد">واحد {faText(r.unit_number)}، طبقه {faText(r.unit_floor)}</td>
+                  <td data-label="پیام" className="text-wrap">{r.message || '—'}</td>
+                  <td data-label="تاریخ">{date(r.created_at)}</td>
+                  <td data-label="وضعیت">
                     <select className="form-select form-select-sm w-auto" value={r.status} aria-label="وضعیت"
                             onChange={(e) => change(r.id, e.target.value)}>
                       {STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

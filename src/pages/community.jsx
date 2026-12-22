@@ -181,6 +181,27 @@ export function Events() {
   )
 }
 
+function TimeField({ value, onChange, error }) {
+  const [hour = '', minute = ''] = value ? value.split(':') : []
+  const two = (n) => String(n).padStart(2, '0')
+  const options = (list) => list.map((v) => [v, faText(v)])
+  // Keep a minute saved earlier even if it is not a multiple of five.
+  const minutes = [...new Set([...Array.from({ length: 12 }, (_, i) => two(i * 5)), ...(minute ? [minute] : [])])].sort()
+  return (
+    <div className="mb-3">
+      <span className="form-label d-block">ساعت (اختیاری)</span>
+      <div className="d-flex gap-2 align-items-center" dir="ltr">
+        <Field aria-label="ساعت" className="flex-grow-1" value={hour} onChange={(h) => onChange(h ? `${h}:${minute || '00'}` : '')}
+               options={[['', '—'], ...options(Array.from({ length: 24 }, (_, i) => two(i)))]} />
+        <span>:</span>
+        <Field aria-label="دقیقه" className="flex-grow-1" value={minute || '00'} disabled={!hour}
+               onChange={(m) => onChange(`${hour}:${m}`)} options={options(minutes.length ? minutes : ['00'])} />
+      </div>
+      {error && <span className="invalid-feedback d-block">{error}</span>}
+    </div>
+  )
+}
+
 function EventModal({ base, event, onClose, onDone }) {
   const toast = useToast()
   const start = jalali(event.date ? new Date(`${event.date}T12:00:00`) : new Date())
@@ -217,7 +238,7 @@ function EventModal({ base, event, onClose, onDone }) {
           <div className="col-4"><Field label="سال" options={years} {...bind('year')} /></div>
         </div>
         {errors.jalali_date && <p className="text-danger small">{errors.jalali_date}</p>}
-        <Field label="ساعت (اختیاری)" type="time" {...bind('time')} error={errors.time} />
+        <TimeField value={values.time} onChange={bind('time').onChange} error={errors.time} />
         <Field label="محل برگزاری" {...bind('location')} />
         <Field label="توضیحات" textarea {...bind('description')} />
         <Submit busy={busy}>ذخیره رویداد</Submit>

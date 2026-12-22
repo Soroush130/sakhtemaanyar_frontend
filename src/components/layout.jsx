@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Bell, BellRing, LogOut, User } from 'lucide-react'
 import { api } from '../lib/api'
@@ -12,6 +12,12 @@ export function TopBar({ title, subtitle, back, links = [] }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [unread, setUnread] = useState(0)
+  const nav = useRef(null)
+
+  // On phones the menu is one scrolling row: keep the current page in view.
+  useEffect(() => {
+    nav.current?.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [location.pathname])
 
   useEffect(() => {
     api('/notifications/unread-count/').then((d) => setUnread(d.count)).catch(() => {})
@@ -27,7 +33,7 @@ export function TopBar({ title, subtitle, back, links = [] }) {
             {subtitle && <small>{subtitle}</small>}
           </div>
         </div>
-        <nav className="topbar-nav">
+        <nav className="topbar-nav" ref={nav}>
           {links.map(([to, label]) => <NavLink key={to} to={to} end className="pill">{label}</NavLink>)}
           <NavLink to="/notifications" className="pill">
             <Bell size={15} /> اعلان‌ها {unread > 0 && <span className="badge">{fa(unread)}</span>}

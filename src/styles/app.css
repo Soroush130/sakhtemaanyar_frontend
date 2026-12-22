@@ -176,3 +176,19 @@ button.sy-win { border: 0; }
 
 .brand { display: inline-flex; align-items: center; gap: .5rem; }
 .brand img { height: 34px; width: auto; }
+
+.text-bg-secondary { background: var(--sy-tan) !important; color: var(--sy-ink) !important; }
+
+/* ── Phones: one-row menu, tables as cards ── */
+@media (max-width: 767.98px) {
+  .topbar-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -.9rem; padding-inline: .9rem; }
+  .topbar-nav::-webkit-scrollbar { display: none; }
+  .topbar-nav .pill { flex: none; }
+
+  table.stack, table.stack tbody, table.stack tr, table.stack td, table.stack th { display: block; }
+  table.stack thead { display: none; }
+  table.stack tr { border: 1px solid #e8d9c8; border-radius: 12px; padding: .4rem .75rem; margin-bottom: .6rem; }
+  table.stack td, table.stack th { display: flex; justify-content: space-between; align-items: center; gap: 1rem; white-space: normal; border: 0; padding: .25rem 0; text-align: end; }
+  table.stack td::before { content: attr(data-label); color: var(--sy-muted); font-size: .8rem; }
+  table.stack td:empty { display: none; }
+}
