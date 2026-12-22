@@ -103,11 +103,6 @@ dialog.sheet::backdrop { background: rgba(47,26,18,.6); }
 button.sy-win { border: 0; }
 
 /* ── The building facade: one window per unit ── */
-.sy-house {
-    background: var(--sy-brick);
-    border-radius: 14px 14px 0 0;
-    padding: 24px 24px 0;
-}
 .sy-windows {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
@@ -131,13 +126,6 @@ button.sy-win { border: 0; }
     box-shadow: 0 0 20px rgba(246, 201, 160, .4);
 }
 .sy-win.is-off { background: transparent; border: 2px dashed rgba(198, 172, 147, .6); }
-.sy-door {
-    width: 64px;
-    height: 56px;
-    margin: 14px auto 0;
-    background: var(--sy-ink);
-    border-radius: 40px 40px 0 0;
-}
 
 .sy-facade {
     background: var(--sy-brick-deep);

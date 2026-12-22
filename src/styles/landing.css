@@ -20,8 +20,29 @@
 .hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); font-weight: 900; line-height: 1.35; margin-bottom: 1.2rem; }
 .hero-copy { padding-bottom: 3.5rem; align-self: center; }
 .hero .lead { color: #ebd9c8; max-width: 46ch; margin-bottom: 2rem; }
-.hero .sy-house { margin: 0; }
-.hero .sy-windows { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.hero-building { margin: 0 auto; max-width: 480px; }
+.hero-building svg { display: block; width: 100%; height: auto; }
+.hero-building figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.25rem; margin-bottom: 1rem; font-size: .85rem; color: #ebd9c8; }
+.hero-building figcaption span { display: inline-flex; align-items: center; gap: .45rem; }
+.hero-building figcaption i { width: 12px; height: 14px; border-radius: 6px 6px 2px 2px; background: var(--sy-ink); border: 1px solid var(--sy-tan); }
+.hero-building figcaption i.is-lit { background: var(--sy-glow); border-color: var(--sy-glow); }
+.hb-wall { fill: var(--sy-brick); }
+.hb-wall-dark, .hb-trunk { fill: #7c3418; }
+.hb-stone, .hb-slab, .hb-canopy { fill: var(--sy-tan); }
+.hb-frame { fill: var(--sy-cream); }
+.hb-glass, .hb-door { fill: var(--sy-ink); }
+.hb-home.is-lit .hb-glass, .hb-stair, .hb-knob, .hb-moon { fill: var(--sy-glow); }
+.hb-home.is-lit { filter: drop-shadow(0 0 7px rgba(246,200,159,.55)); }
+.hb-curtain { fill: var(--sy-coral); }
+.hb-mullion { fill: none; stroke: var(--sy-brick); stroke-width: 2.5; }
+.hb-rail { fill: none; stroke: var(--sy-paper); stroke-width: 2; }
+.hb-plate { fill: var(--sy-paper); }
+.hb-num { fill: var(--sy-ink); font-size: 13px; font-weight: 800; text-anchor: middle; }
+.hb-cooler { fill: var(--sy-cream); }
+.hb-slats, .hb-antenna { fill: none; stroke: var(--sy-tan); stroke-width: 2; }
+.hb-leaves { fill: var(--sy-coral); opacity: .75; }
+.hb-ground { fill: var(--sy-ink); }
+.hb-sky { fill: var(--sy-brick-deep); }
 .hero-stats { display: flex; flex-wrap: wrap; gap: 2.5rem; margin: 2.5rem 0 0; }
 .hero-stats dt { font-size: .85rem; font-weight: 400; color: var(--sy-tan); }
 .hero-stats dd { font-size: 1.9rem; font-weight: 800; margin: 0; }

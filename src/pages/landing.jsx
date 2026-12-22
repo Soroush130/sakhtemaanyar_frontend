@@ -5,11 +5,11 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa, faText, jalali } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
+import HeroBuilding from '../components/HeroBuilding'
 import { Field, Modal, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import '../styles/landing.css'
 
 const ICONS = { chart: BarChart3, payment: CreditCard, users: Users, bell: Bell, share: PieChart, security: ShieldCheck }
-const LIT = [1, 2, 5, 6, 8, 11]
 const SECTIONS = [['features', 'ویژگی‌ها'], ['how-it-works', 'نحوه کار'], ['testimonials', 'نظرات'], ['contact', 'تماس']]
 
 export default function Landing() {
@@ -60,12 +60,7 @@ export default function Landing() {
               )}
             </div>
             <div className="col-lg-5">
-              <figure className="sy-house" aria-label="نمای ساختمان: چراغ واحدی که شارژ داده روشن است">
-                <div className="sy-windows">
-                  {Array.from({ length: 12 }, (_, i) => <span key={i} className={`sy-win${LIT.includes(i + 1) ? ' is-lit' : ''}`}>{faText(i + 1)}</span>)}
-                </div>
-                <div className="sy-door" />
-              </figure>
+              <HeroBuilding />
             </div>
           </div>
         </div>
