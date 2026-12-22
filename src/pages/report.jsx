@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { fa, faText, toman } from '../lib/format'
+import { date, fa, faText, toman } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { Field } from '../components/ui'
 import { ManagerPage } from './manager'
@@ -62,9 +62,9 @@ export default function Report() {
                   ))}
                   <h2 className="h6 fw-bold mt-3">وضعیت دریافت</h2>
                   <div className="bar">
-                    <i style={{ width: percent(paid, all), background: '#198754' }} />
-                    <i style={{ width: percent(pending, all), background: '#ffc107' }} />
-                    <i style={{ width: percent(unpaid, all), background: '#b02a37' }} />
+                    <i style={{ width: percent(paid, all), background: 'var(--sy-ok)' }} />
+                    <i style={{ width: percent(pending, all), background: 'var(--sy-wait)' }} />
+                    <i style={{ width: percent(unpaid, all), background: 'var(--sy-bad)' }} />
                   </div>
                   <div className="small muted mt-1">تایید شده {fa(paid)} · در انتظار {fa(pending)} · باقی‌مانده {fa(unpaid)}</div>
                 </div>
@@ -77,7 +77,7 @@ export default function Report() {
                 <thead><tr><th>عنوان</th><th>دسته</th><th>تاریخ</th><th>مبلغ</th><th>سهم هر ضریب</th></tr></thead>
                 <tbody>
                   {data.expense_items.map((item, i) => (
-                    <tr key={i}><td data-label="عنوان">{item.title}</td><td data-label="دسته">{item.category}</td><td data-label="تاریخ">{faText(item.date)}</td><td data-label="مبلغ">{fa(item.amount)}</td><td data-label="سهم هر ضریب">{fa(item.per_unit_share)}</td></tr>
+                    <tr key={i}><td data-label="عنوان">{item.title}</td><td data-label="دسته">{item.category}</td><td data-label="تاریخ">{date(item.date)}</td><td data-label="مبلغ">{fa(item.amount)}</td><td data-label="سهم هر ضریب">{fa(item.per_unit_share)}</td></tr>
                   ))}
                   <tr><th colSpan={3}>جمع</th><th colSpan={2}>{toman(data.total_expense)}</th></tr>
                 </tbody>

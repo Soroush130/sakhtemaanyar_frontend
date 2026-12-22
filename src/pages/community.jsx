@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, formData } from '../lib/api'
-import { date, dateTime, faText, jalali, MONTHS } from '../lib/format'
+import { date, dateTime, faText, jalali, monthDays, MONTHS, noon } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
@@ -173,7 +173,7 @@ export function Events() {
                 {manager && <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(e)}>ویرایش</button>}
               </div>
               <div className="small muted">
-                {date(`${e.date}T12:00:00`)}
+                {date(noon(e.date))}
                 {e.time && ` · ساعت ${faText(e.time)}`}
                 {e.location && ` · ${e.location}`}
               </div>
@@ -211,7 +211,7 @@ function TimeField({ value, onChange, error }) {
 
 function EventModal({ base, event, onClose, onDone }) {
   const toast = useToast()
-  const start = jalali(event.date ? new Date(`${event.date}T12:00:00`) : new Date())
+  const start = jalali(event.date ? noon(event.date) : new Date())
   const [values, bind] = useFields({
     title: event.title || '', description: event.description || '', time: event.time || '', location: event.location || '',
     year: String(start.year), month: String(start.month), day: String(start.day),
@@ -220,7 +220,7 @@ function EventModal({ base, event, onClose, onDone }) {
 
   const { submit, busy, errors } = useSubmit(async () => {
     const { year, month, day, ...body } = values
-    body.jalali_date = `${year}/${month}/${day}`
+    body.jalali_date = `${year}/${month}/${Math.min(day, monthDays(Number(year), Number(month)))}`
     await api(event.id ? `/events/${event.id}/` : `${base}/events/`, { method: event.id ? 'PUT' : 'POST', body })
     toast('رویداد ذخیره شد.')
     onDone()
@@ -233,14 +233,15 @@ function EventModal({ base, event, onClose, onDone }) {
 
   const now = jalali().year
   const years = [...new Set([start.year, now, now + 1])].sort().map((y) => [String(y), faText(y)])
-  const days = Array.from({ length: Number(values.month) <= 6 ? 31 : 30 }, (_, i) => [String(i + 1), faText(i + 1)])
+  const length = monthDays(Number(values.year), Number(values.month))
+  const days = Array.from({ length }, (_, i) => [String(i + 1), faText(i + 1)])
 
   return (
     <Modal title={event.id ? 'ویرایش رویداد' : 'رویداد جدید'} onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="عنوان برنامه" {...bind('title')} error={errors.title} />
-        <div className="row g-2">
-          <div className="col-3"><Field label="روز" options={days} {...bind('day')} /></div>
+        <div className="row g-2 date-row">
+          <div className="col-3"><Field label="روز" options={days} {...bind('day')} value={String(Math.min(values.day, length))} /></div>
           <div className="col-5"><Field label="ماه" options={MONTHS.map((m, i) => [String(i + 1), m])} {...bind('month')} /></div>
           <div className="col-4"><Field label="سال" options={years} {...bind('year')} /></div>
         </div>

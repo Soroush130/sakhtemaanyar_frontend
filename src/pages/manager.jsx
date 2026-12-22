@@ -192,7 +192,7 @@ function PreviousCosts({ unitId, onChanged }) {
   }
   return (
     <div className="previous border rounded-3 p-3 my-3">
-      <div className="d-flex justify-content-between fw-bold">
+      <div className="d-flex flex-wrap justify-content-between column-gap-2 fw-bold">
         <span>هزینه‌های قبل از عضویت</span><span>{toman(data.amount)}</span>
       </div>
       <p className="small muted mb-2">
@@ -440,9 +440,9 @@ export function PaymentHistory() {
           </div>
           <div className="row g-2 mb-3">
             <div className="col-md-4"><Field placeholder="جستجو: نام، واحد، توضیح" aria-label="جستجو" {...bind('q')} /></div>
-            <div className="col-4 col-md"><Field aria-label="واحد" options={[['', 'همه واحدها'], ...data.units.map((u) => [u.id, `واحد ${faText(u.number)}`])]} {...bind('unit')} /></div>
-            <div className="col-4 col-md"><Field aria-label="وضعیت" options={[['', 'همه وضعیت‌ها'], ...STATUSES]} {...bind('status')} /></div>
-            <div className="col-4 col-md"><Field aria-label="ترتیب" options={[['date-desc', 'جدیدترین'], ['date-asc', 'قدیمی‌ترین'], ['amount-desc', 'بیشترین مبلغ'], ['amount-asc', 'کمترین مبلغ']]} {...bind('sort')} /></div>
+            <div className="col-12 col-sm-4 col-md"><Field aria-label="واحد" options={[['', 'همه واحدها'], ...data.units.map((u) => [u.id, `واحد ${faText(u.number)}`])]} {...bind('unit')} /></div>
+            <div className="col-12 col-sm-4 col-md"><Field aria-label="وضعیت" options={[['', 'همه وضعیت‌ها'], ...STATUSES]} {...bind('status')} /></div>
+            <div className="col-12 col-sm-4 col-md"><Field aria-label="ترتیب" options={[['date-desc', 'جدیدترین'], ['date-asc', 'قدیمی‌ترین'], ['amount-desc', 'بیشترین مبلغ'], ['amount-asc', 'کمترین مبلغ']]} {...bind('sort')} /></div>
           </div>
           {data.payments.length === 0 ? <Empty>پرداختی با این مشخصات پیدا نشد.</Empty>
             : <div className="card p-3"><PaymentsTable payments={data.payments} onChanged={state.reload} /></div>}
