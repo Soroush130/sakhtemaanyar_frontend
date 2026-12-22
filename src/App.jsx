@@ -2,7 +2,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { VersionToast } from './components/layout'
 import { useAuth } from './lib/auth'
 import { Notifications, Profile } from './pages/account'
-import { ForgotPassword, Login, Register } from './pages/auth'
+import { Login } from './pages/auth'
 import SelectBuilding from './pages/buildings'
 import { Events, MaintenanceDetail, MaintenanceList } from './pages/community'
 import Landing from './pages/landing'
@@ -47,8 +47,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        {/* old addresses: signing up and signing in are now the same page */}
+        <Route path="/register" element={<Navigate to="/login" replace state={location.state} />} />
+        <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
         {PRIVATE.map(([path, page]) => (
           // keyed by URL so a page never keeps state from another building or unit
           <Route key={path} path={path} element={<Private><div key={location.pathname}>{page}</div></Private>} />

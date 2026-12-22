@@ -26,18 +26,12 @@ function ProfileForms({ data, reload }) {
   const { setUser } = useAuth()
   const toast = useToast()
   const [values, bind] = useFields({ first_name: data.user.first_name, last_name: data.user.last_name })
-  const [passwords, bindPassword, setPasswords] = useFields({ current_password: '', new_password: '', confirm_password: '' })
 
   const save = useSubmit(async () => {
     const result = await api('/profile/', { method: 'PATCH', body: values })
     setUser(result.user)
     reload()
     toast('اطلاعات ذخیره شد.')
-  })
-  const change = useSubmit(async () => {
-    const result = await api('/profile/password/', { method: 'POST', body: passwords })
-    setPasswords({ current_password: '', new_password: '', confirm_password: '' })
-    toast(result.message)
   })
   const image = async (file) => {
     try {
@@ -83,14 +77,6 @@ function ProfileForms({ data, reload }) {
         <Field label="نام" {...bind('first_name')} error={save.errors.first_name} />
         <Field label="نام خانوادگی" {...bind('last_name')} error={save.errors.last_name} />
         <Submit busy={save.busy}>ذخیره تغییرات</Submit>
-      </form>
-
-      <form className="card p-3" onSubmit={change.submit}>
-        <h2 className="h6 fw-bold">تغییر رمز عبور</h2>
-        <Field label="رمز عبور فعلی" type="password" autoComplete="current-password" {...bindPassword('current_password')} error={change.errors.current_password} />
-        <Field label="رمز عبور جدید" type="password" autoComplete="new-password" hint="حداقل ۸ کاراکتر" {...bindPassword('new_password')} error={change.errors.new_password} />
-        <Field label="تکرار رمز عبور جدید" type="password" autoComplete="new-password" {...bindPassword('confirm_password')} error={change.errors.confirm_password} />
-        <Submit busy={change.busy}>به‌روزرسانی رمز عبور</Submit>
       </form>
     </div>
   )

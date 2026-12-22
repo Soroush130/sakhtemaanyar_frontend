@@ -35,8 +35,7 @@ export default function Landing() {
             <div className="d-flex gap-2 py-2">
               {user ? <Link className="btn btn-teal-solid" to="/buildings">داشبورد</Link> : (
                 <>
-                  <Link className="btn btn-outline-teal" to="/login">ورود</Link>
-                  <Link className="btn btn-teal-solid" to="/register">ثبت‌نام</Link>
+                  <Link className="btn btn-teal-solid" to="/login">ورود / ثبت‌نام</Link>
                 </>
               )}
             </div>
@@ -50,7 +49,7 @@ export default function Landing() {
             <div className="col-lg-7 hero-copy">
               <h1>خانه‌ای که حسابش روشن است، گرم‌تر است</h1>
               <p className="lead">شارژ، هزینه‌ها و درخواست تعمیر همه واحدها در یک جا، تا هیچ همسایه‌ای بی‌خبر نماند.</p>
-              <Link className="btn btn-teal-solid btn-lg" to={user ? '/buildings' : '/register'}>ساختمانم را ثبت می‌کنم</Link>
+              <Link className="btn btn-teal-solid btn-lg" to={user ? '/buildings' : '/login'}>ساختمانم را ثبت می‌کنم</Link>
               {data && (
                 <dl className="hero-stats">
                   {[['ساختمان فعال', data.stats.buildings], ['واحد مسکونی', data.stats.units], ['کاربر', data.stats.users]].map(([label, value]) => (
@@ -124,7 +123,7 @@ export default function Landing() {
           <div className="cta-section text-center">
             <h3 className="fw-bold">آماده شروع هستید؟</h3>
             <p>همین امروز ساختمان خود را هوشمند مدیریت کنید.</p>
-            <Link className="btn btn-cta" to="/register">ثبت‌نام رایگان</Link>
+            <Link className="btn btn-cta" to="/login">ثبت‌نام رایگان</Link>
           </div>
         </div>
       </div>

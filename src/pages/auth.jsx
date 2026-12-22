@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { faText } from '../lib/format'
+import { fa, faText, latin } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { Field, Submit, useFields, useSubmit, useToast } from '../components/ui'
 
@@ -20,78 +20,34 @@ function Screen({ title, subtitle, children }) {
   )
 }
 
-/** A visible password saves a second "repeat it" field. */
-function PasswordField(props) {
-  const [shown, setShown] = useState(false)
-  return (
-    <div className="mb-3">
-      <Field {...props} className="mb-1" type={shown ? 'text' : 'password'} />
-      <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setShown(!shown)}>{shown ? 'پنهان کردن رمز' : 'نمایش رمز'}</button>
-    </div>
-  )
+/** Like useSubmit, for a check started by typing: one request at a time, with the typed value. */
+function useCheck(action) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const running = useRef(false)
+  const run = async (value) => {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    try {
+      await action(value)
+    } catch (e) {
+      toast(e.message, true)
+    }
+    running.current = false
+    setBusy(false)
+  }
+  return { run, busy }
 }
 
-const phoneProps = { label: 'شماره تلفن', numeric: true, placeholder: '09123456789', maxLength: 11, autoComplete: 'tel', required: true }
-
+/** One way in for everybody: mobile number, then the code from the SMS. A new number also gives a name. */
 export function Login() {
-  const { user, setUser } = useAuth()
+  const { user, refresh } = useAuth()
   const location = useLocation()
-  const [values, bind] = useFields({ phone: '', password: '' })
-  const { submit, busy, errors } = useSubmit(async () => {
-    const data = await api('/auth/login/', { method: 'POST', body: { ...values, remember: true } })
-    setUser(data.user)
-  })
-  if (user) return <Navigate to={location.state?.from || '/buildings'} replace />
-
-  return (
-    <Screen title="خوش برگشتید" subtitle="برای ادامه وارد حساب خود شوید">
-      <form onSubmit={submit} noValidate>
-        <Field {...phoneProps} {...bind('phone')} error={errors.phone} />
-        <PasswordField label="رمز عبور" autoComplete="current-password" {...bind('password')} error={errors.password} />
-        <p className="small mb-3"><Link to="/forgot-password">رمز را فراموش کرده‌ام</Link></p>
-        <Submit busy={busy}>ورود به حساب</Submit>
-      </form>
-      <p className="text-center small mt-3 mb-0">حساب کاربری ندارید؟ <Link to="/register" state={location.state}>ثبت‌نام کنید</Link></p>
-    </Screen>
-  )
-}
-
-export function Register() {
-  const { user, setUser, refresh } = useAuth()
-  const location = useLocation()
-  const toast = useToast()
-  const [values, bind] = useFields({ phone: '', first_name: '', last_name: '', password: '' })
-  const { submit, busy, errors } = useSubmit(async () => {
-    const data = await api('/auth/register/', { method: 'POST', body: { ...values, confirm_password: values.password } })
-    toast(data.message)
-    await refresh() // signing in gives a new CSRF token
-    setUser(data.user)
-  })
-  if (user) return <Navigate to={location.state?.from || '/buildings'} replace />
-  return (
-    <Screen title="ایجاد حساب کاربری" subtitle="اطلاعات خود را وارد کنید">
-      <form onSubmit={submit} noValidate>
-        <Field {...phoneProps} {...bind('phone')} error={errors.phone} />
-        <div className="row g-2">
-          <div className="col"><Field label="نام" autoComplete="given-name" {...bind('first_name')} error={errors.first_name} /></div>
-          <div className="col"><Field label="نام خانوادگی" autoComplete="family-name" {...bind('last_name')} error={errors.last_name} /></div>
-        </div>
-        <PasswordField label="رمز عبور" hint="حداقل ۸ حرف یا عدد" autoComplete="new-password" {...bind('password')} error={errors.password} />
-        <Submit busy={busy}>ثبت‌نام</Submit>
-      </form>
-      <p className="text-center small mt-3 mb-0">قبلاً حساب دارید؟ <Link to="/login" state={location.state}>وارد شوید</Link></p>
-    </Screen>
-  )
-}
-
-const TITLES = { 1: 'شماره تلفن خود را وارد کنید', 2: 'کد ۶ رقمی پیامک‌شده را وارد کنید', 3: 'رمز عبور جدید را بسازید' }
-
-export function ForgotPassword() {
-  const navigate = useNavigate()
-  const toast = useToast()
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState('phone')
+  const [sent, setSent] = useState(null) // { phone, length, dev_code }
   const [left, setLeft] = useState(0)
-  const [values, bind] = useFields({ phone: '', code: '', password: '', confirm_password: '' })
+  const [values, bind, setValues] = useFields({ phone: '', code: '', first_name: '', last_name: '' })
 
   useEffect(() => {
     if (left <= 0) return undefined
@@ -100,47 +56,75 @@ export function ForgotPassword() {
   }, [left])
 
   const sendCode = async () => {
-    const data = await api('/auth/password/send-code/', { method: 'POST', body: { phone: values.phone } })
-    toast(data.message)
-    setLeft(120)
-    setStep(2)
+    const data = await api('/auth/otp/send/', { method: 'POST', body: { phone: values.phone } })
+    setSent(data)
+    setLeft(data.resend_in)
+    setValues((v) => ({ ...v, code: '' }))
+    setStep('code')
   }
   const resend = useSubmit(sendCode)
-  const { submit, busy, errors } = useSubmit(async () => {
-    if (step === 1) return sendCode()
-    if (step === 2) {
-      await api('/auth/password/verify-code/', { method: 'POST', body: { code: values.code } })
-      return setStep(3)
-    }
-    const data = await api('/auth/password/reset/', { method: 'POST', body: values })
-    toast(data.message)
-    return navigate('/login')
+
+  const check = useCheck(async (code) => {
+    const data = await api('/auth/otp/verify/', { method: 'POST', body: { phone: sent.phone, code } })
+    if (data.status === 'need_name') return setStep('name')
+    return refresh() // signing in gives a new CSRF token
   })
 
+  const main = useSubmit(async () => {
+    if (step === 'phone') return sendCode()
+    await api('/auth/otp/complete/', { method: 'POST', body: { first_name: values.first_name, last_name: values.last_name } })
+    return refresh()
+  })
+
+  // No button to hunt for: the code is checked as soon as the last digit is typed (or pasted).
+  const typeCode = (text) => {
+    const code = latin(text).replace(/\D/g, '').slice(0, sent.length)
+    setValues((v) => ({ ...v, code }))
+    if (code.length === sent.length) check.run(code)
+  }
+
+  if (user) return <Navigate to={location.state?.from || '/buildings'} replace />
+
+  if (step === 'code') {
+    return (
+      <Screen title="کد پیامک‌شده" subtitle={`کد ${fa(sent.length)} رقمی را که به ${faText(sent.phone)} فرستادیم وارد کنید`}>
+        <form onSubmit={(e) => { e.preventDefault(); check.run(values.code) }} noValidate>
+          <Field label="کد ورود" numeric autoComplete="one-time-code" autoFocus className="mb-3 code-input"
+                 value={values.code} onChange={typeCode} />
+          {sent.dev_code && <p className="small muted text-center">حالت توسعه، کد: <b dir="ltr">{sent.dev_code}</b></p>}
+          <Submit busy={check.busy}>ورود</Submit>
+        </form>
+        <div className="d-flex justify-content-between small mt-3">
+          <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setStep('phone')}>تغییر شماره</button>
+          {left > 0
+            ? <span className="muted">ارسال دوباره تا {fa(left)} ثانیه</span>
+            : <button type="button" className="btn btn-link btn-sm p-0" disabled={resend.busy} onClick={resend.submit}>ارسال دوباره کد</button>}
+        </div>
+      </Screen>
+    )
+  }
+
+  if (step === 'name') {
+    return (
+      <Screen title="خوش آمدید" subtitle="فقط یک بار: نام خود را بنویسید">
+        <form onSubmit={main.submit} noValidate>
+          <Field label="نام" autoComplete="given-name" autoFocus {...bind('first_name')} error={main.errors.first_name} />
+          <Field label="نام خانوادگی" autoComplete="family-name" {...bind('last_name')} error={main.errors.last_name} />
+          <Submit busy={main.busy}>شروع</Submit>
+        </form>
+        <p className="text-center small mt-3 mb-0">
+          <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setStep('phone')}>بازگشت</button>
+        </p>
+      </Screen>
+    )
+  }
+
   return (
-    <Screen title="فراموشی رمز عبور" subtitle={TITLES[step]}>
-      <form onSubmit={submit} noValidate>
-        {step === 1 && <Field {...phoneProps} {...bind('phone')} error={errors.phone} />}
-        {step === 2 && (
-          <>
-            <Field label="کد تأیید" numeric maxLength={6} autoComplete="one-time-code" {...bind('code')} />
-            <div className="d-flex justify-content-between small mb-3">
-              <span className="muted">
-                {left > 0 ? `اعتبار کد: ${faText(Math.floor(left / 60))}:${faText(String(left % 60).padStart(2, '0'))}` : 'اعتبار کد تمام شد'}
-              </span>
-              <button type="button" className="btn btn-link btn-sm p-0" disabled={left > 0 || resend.busy} onClick={resend.submit}>ارسال مجدد</button>
-            </div>
-          </>
-        )}
-        {step === 3 && (
-          <>
-            <Field label="رمز عبور جدید" type="password" hint="حداقل ۸ کاراکتر" autoComplete="new-password" {...bind('password')} error={errors.password} />
-            <Field label="تکرار رمز عبور" type="password" autoComplete="new-password" {...bind('confirm_password')} error={errors.confirm_password} />
-          </>
-        )}
-        <Submit busy={busy}>{['ارسال کد تأیید', 'تأیید کد', 'تغییر رمز عبور'][step - 1]}</Submit>
+    <Screen title="ورود یا ثبت‌نام" subtitle="شماره موبایل خود را وارد کنید؛ یک کد برایتان پیامک می‌شود">
+      <form onSubmit={main.submit} noValidate>
+        <Field label="شماره موبایل" numeric placeholder="09123456789" maxLength={13} autoComplete="tel" autoFocus {...bind('phone')} />
+        <Submit busy={main.busy}>دریافت کد</Submit>
       </form>
-      <p className="text-center small mt-3 mb-0"><Link to="/login">بازگشت به ورود</Link></p>
     </Screen>
   )
 }
