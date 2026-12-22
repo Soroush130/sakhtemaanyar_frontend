@@ -6,4 +6,3 @@ dist/
 *.log
 .idea/
 .vscode/
-certs/

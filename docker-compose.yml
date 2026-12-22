@@ -1,14 +1,19 @@
-# Web server. Start the backend compose project first: it creates the "sakhtemoonyar" network.
+# Server setup: no published ports. The shared Caddy reaches sakhtemaanyar-web over the "proxy" network.
+# Start the backend compose project first: it creates the "sakhtemoonyar" network.
 name: sakhtemoonyar-frontend
 
 services:
-  web:
+  sakhtemaanyar-web:
     build: .
+    container_name: sakhtemaanyar-web
     restart: unless-stopped
-    ports:
-      - "${WEB_PORT:-80}:80"
+    networks:
+      - default
+      - proxy
 
 networks:
   default:
     name: sakhtemoonyar
+    external: true
+  proxy:
     external: true
