@@ -24,7 +24,7 @@ export default function Landing() {
     <div className="landing">
       <nav className="navbar navbar-expand-lg sticky-top">
         <div className="container">
-          <Link className="navbar-brand" to="/">ساختمون یار</Link>
+          <Link className="navbar-brand brand" to="/"><img src="/brand/mark-on-dark.svg" alt="" />ساختمون یار</Link>
           <button type="button" className="navbar-toggler" aria-label="منو" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             <span className="navbar-toggler-icon" />
           </button>
@@ -138,7 +138,7 @@ export default function Landing() {
         <div className="container">
           <div className="row g-4">
             <div className="col-md-5">
-              <div className="footer-logo">ساختمون یار</div>
+              <div className="footer-logo brand"><img src="/brand/mark-on-dark.svg" alt="" />ساختمون یار</div>
               <p>پلتفرم جامع مدیریت ساختمان، ارتباط شفاف بین مدیر و ساکنین.</p>
               <div className="d-flex gap-3">
                 {[['instagram_url', 'اینستاگرام'], ['telegram_url', 'تلگرام'], ['linkedin_url', 'لینکدین']].map(([key, label]) =>

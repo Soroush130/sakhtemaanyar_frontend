@@ -90,3 +90,6 @@
     .hero-copy { padding-bottom: 1rem; }
     .cta-section { border-radius: 80px 80px 20px 20px; }
 }
+
+.landing .footer .btn-outline-teal { border-color: var(--sy-tan); color: var(--sy-cream); }
+.landing .footer .btn-outline-teal:hover { background: var(--sy-cream); color: var(--sy-ink); }

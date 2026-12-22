@@ -173,3 +173,6 @@ button.sy-win { border: 0; }
 
 
 .text-bg-progress { background: var(--sy-coral); color: var(--sy-ink); }
+
+.brand { display: inline-flex; align-items: center; gap: .5rem; }
+.brand img { height: 34px; width: auto; }
