@@ -24,11 +24,12 @@ export function ToastProvider({ children }) {
 }
 
 /** Native <dialog>: focus trap and Escape come with the browser. */
-export function Modal({ title, onClose, children }) {
+export function Modal({ title, onClose, children, className = '' }) {
   const ref = useRef(null)
   useEffect(() => { if (!ref.current.open) ref.current.showModal() }, [])
+  // a dialog opened from inside another one must not close its parent
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className={`sheet ${className}`} onClose={(e) => e.target === ref.current && onClose()} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="p-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
           <h2 className="h5 fw-bold m-0">{title}</h2>

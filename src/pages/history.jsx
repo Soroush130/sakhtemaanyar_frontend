@@ -1,7 +1,7 @@
 /* A resident's own money: what they were charged, what they paid, and every payment they made. */
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { date, fa, faText, jalali, toman } from '../lib/format'
+import { date, fa, faText, toman } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { daysFromNow, JalaliField } from '../components/money'
 import { Attachments, Badge, Chips, Load, Modal } from '../components/ui'
@@ -16,16 +16,14 @@ export default function History({ unitId }) {
   const [open, setOpen] = useState(null)
   const query = new URLSearchParams(range(period, custom)).toString()
   const state = useApi(`/units/${unitId}/report/?${query}`)
-  const year = jalali().year
-  const years = [year - 3, year - 2, year - 1, year]
 
   return (
     <>
       <Chips label="بازه گزارش" options={PERIODS} value={period} onChange={setPeriod} />
       {period === 'custom' && (
         <div>
-          <JalaliField label="از تاریخ" years={years} value={custom.from} onChange={(from) => setCustom((c) => ({ ...c, from }))} />
-          <JalaliField label="تا تاریخ" years={years} value={custom.to} onChange={(to) => setCustom((c) => ({ ...c, to }))} />
+          <JalaliField label="از تاریخ" max={custom.to} value={custom.from} onChange={(from) => setCustom((c) => ({ ...c, from }))} />
+          <JalaliField label="تا تاریخ" min={custom.from} value={custom.to} onChange={(to) => setCustom((c) => ({ ...c, to }))} />
         </div>
       )}
       <Load state={state}>

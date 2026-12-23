@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { latin } from '../lib/format'
 import { useApi } from '../lib/hooks'
+import { DayStepper, MonthDayPicker } from '../components/datepicker'
 import { Field, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import { ManagerPage } from './manager'
 
@@ -39,9 +40,9 @@ function SettingsForm({ buildingId, data }) {
       </section>
       <section className="card p-3 mb-3">
         <h2 className="h6 fw-bold">سررسید و یادآوری</h2>
-        <Field label="روز سررسید شارژ در هر ماه" numeric {...bind('charge_day')} error={errors.charge_day}
-               hint="مثلاً 10 یعنی دهم هر ماه. اگر خالی باشد فقط هزینه‌هایی که خودشان مهلت دارند یادآوری می‌شوند." />
-        <Field label="چند روز قبل از مهلت یادآوری شود؟" numeric {...bind('remind_days')} error={errors.remind_days} hint="از 0 تا 15 روز" />
+        <MonthDayPicker label="روز سررسید شارژ در هر ماه" {...bind('charge_day')} error={errors.charge_day}
+                        hint="اگر تعیین نشود، فقط هزینه‌هایی که خودشان مهلت دارند یادآوری می‌شوند." />
+        <DayStepper label="چند روز قبل از مهلت یادآوری شود؟" max={15} {...bind('remind_days')} error={errors.remind_days} />
         <p className="small muted mb-0">بدهکارها قبل از مهلت و روز بعد از آن پیامک و اعلان می‌گیرند.</p>
       </section>
       <Submit busy={busy} className="btn btn-primary btn-lg w-100">ذخیره</Submit>

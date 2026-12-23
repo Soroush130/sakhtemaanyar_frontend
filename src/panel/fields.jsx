@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { api } from '../lib/api'
-import { fa, faText, jalali, latin, monthDays, MONTHS } from '../lib/format'
+import { DatePicker } from '../components/datepicker'
+import { fa, faText, jalali, latin } from '../lib/format'
 
 /** Search box that picks one record of a resource. value: its id or null. */
 export function Picker({ resource, value, label, onChange, placeholder = 'برای جستجو بنویسید…' }) {
@@ -59,33 +60,13 @@ export function Picker({ resource, value, label, onChange, placeholder = 'برا
   )
 }
 
-/** Year, month and day lists of the Persian calendar. value: "1405-10-02" or "". */
-function DateInput({ value, onChange, required }) {
-  const today = jalali()
-  const [parts, setParts] = useState(() => (value ? value.split('-').map(Number) : ['', '', '']))
-  const [year, month, day] = parts
-  const years = new Set(Array.from({ length: 10 }, (_, i) => today.year + 3 - i))
-  if (year) years.add(year)
-  const change = (index, text) => {
-    const next = [...parts]
-    next[index] = text ? Number(text) : ''
-    if (next[1] && next[2] > monthDays(next[0] || today.year, next[1])) next[2] = monthDays(next[0] || today.year, next[1])
-    setParts(next)
-    // a half-chosen date is sent as it is, so the server says it is not valid instead of keeping the old one
-    onChange(next.every(Boolean) ? next.map((n) => String(n).padStart(2, '0')).join('-') : next.some(Boolean) ? 'ناقص' : '')
-  }
-  const select = (index, label, current, options) => (
-    <select className="form-select" aria-label={label} value={current} required={required} onChange={(e) => change(index, e.target.value)}>
-      <option value="">{label}</option>
-      {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-    </select>
-  )
+/** A date of the Persian calendar. value: "1405-10-02" or "". */
+function DateInput({ label, value, onChange, required, invalid }) {
+  const year = jalali().year
   return (
-    <div className="date-row d-flex gap-2">
-      {select(2, 'روز', day, Array.from({ length: month ? monthDays(year || today.year, month) : 31 }, (_, i) => [i + 1, faText(i + 1)]))}
-      {select(1, 'ماه', month, MONTHS.map((m, i) => [i + 1, m]))}
-      {select(0, 'سال', year, [...years].sort().map((y) => [y, faText(y)]))}
-    </div>
+    <DatePicker label={label} value={value || ''} invalid={invalid} years={[year - 10, year + 3]}
+                onChange={(text) => onChange(text.split('/').map((n) => n.padStart(2, '0')).join('-'))}
+                onClear={required ? undefined : () => onChange('')} />
   )
 }
 
@@ -150,7 +131,7 @@ export function PanelField({ field, value, link, current, onChange, error, disab
   } else if (type === 'checks') {
     input = <Checks choices={field.choices} value={value} onChange={onChange} />
   } else if (type === 'date') {
-    input = <DateInput value={value} onChange={onChange} required={required} />
+    input = <DateInput label={label} value={value} onChange={onChange} required={required} invalid={error} />
   } else if (type === 'time') {
     input = <input {...common} type="time" dir="ltr" onChange={(e) => onChange(e.target.value)} />
   } else if (type === 'money') {

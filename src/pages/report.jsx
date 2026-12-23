@@ -29,8 +29,6 @@ export default function Report() {
   const [custom, setCustom] = useState({ from: daysFromNow(-30), to: daysFromNow(0) })
   const query = new URLSearchParams(range(period, custom)).toString()
   const state = useApi(`/buildings/${buildingId}/report/?${query}`)
-  const year = jalali().year
-  const years = [year - 3, year - 2, year - 1, year]
 
   return (
     <ManagerPage title="گزارش مالی" state={{ ...state, data: state.data }}>
@@ -39,8 +37,8 @@ export default function Report() {
           <Chips label="بازه گزارش" options={PERIODS} value={period} onChange={setPeriod} />
           {period === 'custom' && (
             <div className="row g-2">
-              <div className="col-md-6"><JalaliField label="از تاریخ" years={years} value={custom.from} onChange={(from) => setCustom((c) => ({ ...c, from }))} /></div>
-              <div className="col-md-6"><JalaliField label="تا تاریخ" years={years} value={custom.to} onChange={(to) => setCustom((c) => ({ ...c, to }))} /></div>
+              <div className="col-md-6"><JalaliField label="از تاریخ" max={custom.to} value={custom.from} onChange={(from) => setCustom((c) => ({ ...c, from }))} /></div>
+              <div className="col-md-6"><JalaliField label="تا تاریخ" min={custom.from} value={custom.to} onChange={(to) => setCustom((c) => ({ ...c, to }))} /></div>
             </div>
           )}
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">

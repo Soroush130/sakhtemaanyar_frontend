@@ -1,29 +1,19 @@
 /* Pieces shared by the screens about money: Jalali dates, deadlines, copying and refusing a payment. */
 import { useState } from 'react'
 import { Copy } from 'lucide-react'
-import { faText, jalali, MONTHS, monthDays } from '../lib/format'
+import { jalali } from '../lib/format'
+import { DatePicker } from './datepicker'
 import { Chips, Field, Modal, Submit, useSubmit, useToast } from './ui'
 
 const asText = ({ year, month, day }) => `${year}/${month}/${day}`
 export const daysFromNow = (count) => asText(jalali(new Date(Date.now() + count * 86400000)))
 
-/** Day, month and year lists. value: "1405/10/15". */
-export function JalaliField({ label, value, onChange, years }) {
-  const [year, month, day] = value.split('/').map(Number)
-  const now = jalali().year
-  const list = [...new Set([year, ...(years || [now, now + 1])])].sort()
-  const set = (y, m, d) => onChange(`${y}/${m}/${Math.min(d, monthDays(y, m))}`)
+/** A labelled date of the Persian calendar. value: "1405/10/15". */
+export function JalaliField({ label, value, onChange, ...rest }) {
   return (
     <div className="mb-3">
       <span className="form-label d-block">{label}</span>
-      <div className="row g-2 date-row">
-        <div className="col-3"><Field aria-label={`روز ${label}`} className="" value={day} onChange={(v) => set(year, month, Number(v))}
-          options={Array.from({ length: monthDays(year, month) }, (_, i) => [i + 1, faText(i + 1)])} /></div>
-        <div className="col-5"><Field aria-label={`ماه ${label}`} className="" value={month} onChange={(v) => set(year, Number(v), day)}
-          options={MONTHS.map((m, i) => [i + 1, m])} /></div>
-        <div className="col-4"><Field aria-label={`سال ${label}`} className="" value={year} onChange={(v) => set(Number(v), month, day)}
-          options={list.map((y) => [y, faText(y)])} /></div>
-      </div>
+      <DatePicker label={label} value={value} onChange={onChange} {...rest} />
     </div>
   )
 }
@@ -40,7 +30,7 @@ export function DeadlineField({ value, onChange, error, current }) {
   return (
     <>
       <Chips label="مهلت پرداخت" options={DEADLINES} value={choice} onChange={pick} />
-      {choice === 'date' && value && <JalaliField label="تا چه روزی؟" value={value} onChange={onChange} />}
+      {choice === 'date' && value && <JalaliField label="تا چه روزی؟" value={value} onChange={onChange} min={daysFromNow(0)} max={daysFromNow(729)} />}
       {value && <p className="small muted">به ساکنین پیامک و اعلان می‌رود و قبل و بعد از مهلت یادآوری می‌شود.</p>}
       {error && <p className="text-danger small">{error}</p>}
     </>

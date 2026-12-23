@@ -2,9 +2,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, formData } from '../lib/api'
-import { date, dateTime, faText, jalali, monthDays, MONTHS, noon } from '../lib/format'
+import { date, dateTime, faText, jalali, noon } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
+import { JalaliField } from '../components/money'
 import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import { managerLinks } from './manager'
 import { residentLinks, unitLabel } from './resident'
@@ -214,13 +215,13 @@ function EventModal({ base, event, onClose, onDone }) {
   const start = jalali(event.date ? noon(event.date) : new Date())
   const [values, bind] = useFields({
     title: event.title || '', description: event.description || '', time: event.time || '', location: event.location || '',
-    year: String(start.year), month: String(start.month), day: String(start.day),
+    day: `${start.year}/${start.month}/${start.day}`,
   })
   const [confirming, setConfirming] = useState(false)
 
   const { submit, busy, errors } = useSubmit(async () => {
-    const { year, month, day, ...body } = values
-    body.jalali_date = `${year}/${month}/${Math.min(day, monthDays(Number(year), Number(month)))}`
+    const { day, ...body } = values
+    body.jalali_date = day
     await api(event.id ? `/events/${event.id}/` : `${base}/events/`, { method: event.id ? 'PUT' : 'POST', body })
     toast('رویداد ذخیره شد.')
     onDone()
@@ -231,20 +232,11 @@ function EventModal({ base, event, onClose, onDone }) {
     onDone()
   })
 
-  const now = jalali().year
-  const years = [...new Set([start.year, now, now + 1])].sort().map((y) => [String(y), faText(y)])
-  const length = monthDays(Number(values.year), Number(values.month))
-  const days = Array.from({ length }, (_, i) => [String(i + 1), faText(i + 1)])
-
   return (
     <Modal title={event.id ? 'ویرایش رویداد' : 'رویداد جدید'} onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="عنوان برنامه" {...bind('title')} error={errors.title} />
-        <div className="row g-2 date-row">
-          <div className="col-3"><Field label="روز" options={days} {...bind('day')} value={String(Math.min(values.day, length))} /></div>
-          <div className="col-5"><Field label="ماه" options={MONTHS.map((m, i) => [String(i + 1), m])} {...bind('month')} /></div>
-          <div className="col-4"><Field label="سال" options={years} {...bind('year')} /></div>
-        </div>
+        <JalaliField label="تاریخ برگزاری" {...bind('day')} />
         {errors.jalali_date && <p className="text-danger small">{errors.jalali_date}</p>}
         <TimeField value={values.time} onChange={bind('time').onChange} error={errors.time} />
         <Field label="محل برگزاری" {...bind('location')} />
