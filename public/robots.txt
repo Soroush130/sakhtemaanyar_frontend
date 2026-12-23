@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /api/
 Disallow: /admin/
+Disallow: /panel
 Sitemap: https://sakhtemaanyar.ir/sitemap.xml

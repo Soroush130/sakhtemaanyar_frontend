@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { VersionToast } from './components/layout'
 import { useAuth } from './lib/auth'
@@ -9,6 +10,9 @@ import Landing from './pages/landing'
 import { ManagerDashboard, Memberships, PaymentHistory, Units } from './pages/manager'
 import Report from './pages/report'
 import ResidentDashboard from './pages/resident'
+
+// downloaded only by those who open it
+const Panel = lazy(() => import('./panel'))
 
 /** Signed-in pages. The server enforces access; this only sends visitors to the login page. */
 function Private({ children }) {
@@ -47,6 +51,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/panel/*" element={<Suspense fallback={<div className="text-center muted py-5">در حال بارگذاری…</div>}><Panel /></Suspense>} />
         {/* old addresses: signing up and signing in are now the same page */}
         <Route path="/register" element={<Navigate to="/login" replace state={location.state} />} />
         <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
@@ -56,7 +61,7 @@ export default function App() {
         ))}
         <Route path="*" element={<main className="auth"><div className="card text-center"><h1 className="h4">این صفحه پیدا نشد</h1><Link to="/">بازگشت به صفحه اصلی</Link></div></main>} />
       </Routes>
-      <VersionToast />
+      {!location.pathname.startsWith('/panel') && <VersionToast />}
     </>
   )
 }
