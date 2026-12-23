@@ -1,11 +1,13 @@
 /* The list of any resource: search, filters, sorting, pages and actions on the ticked rows. */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { api } from '../lib/api'
 import { fa } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { Empty, Load, Pager, useToast } from '../components/ui'
 import { Cell, DeleteDialog } from './common'
+import { PageHead } from './head'
 import { Picker } from './fields'
 
 export default function ListPage({ meta }) {
@@ -52,12 +54,11 @@ export default function ListPage({ meta }) {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h5 fw-bold m-0">{meta.title}</h1>
-        {meta.can_add && <Link className="btn btn-primary" to={`/panel/r/${meta.key}/new?${preset}`}>افزودن</Link>}
-      </div>
+      <PageHead section={meta.section} title={meta.title}>
+        {meta.can_add && <Link className="btn btn-primary" to={`/panel/r/${meta.key}/new?${preset}`}><Plus size={18} /> افزودن</Link>}
+      </PageHead>
 
-      <div className="card p-3 mb-3 filters">
+      {(meta.searchable || meta.filters.length > 0) && <div className="card p-3 mb-3 filters">
         {meta.searchable && (
           <form className="d-flex gap-2" onSubmit={(e) => { e.preventDefault(); set('q', search.trim()) }}>
             <input className="form-control" type="search" placeholder="جستجو" aria-label="جستجو" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -77,7 +78,7 @@ export default function ListPage({ meta }) {
               )}
           </div>
         ))}
-      </div>
+      </div>}
 
       <Load state={state}>
         {(data) => (

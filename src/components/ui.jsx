@@ -1,35 +1,114 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Download, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { CircleAlert, CircleCheck, CircleHelp, Download, Info, TriangleAlert, X } from 'lucide-react'
 import { fa, faText, latin } from '../lib/format'
 
-/* ── Toasts ── */
+/* ── Messages: toasts and "are you sure?" ── */
 const ToastContext = createContext(() => {})
 export const useToast = () => useContext(ToastContext)
+const ConfirmContext = createContext(() => Promise.resolve(false))
+/** const confirm = useConfirm(); if (await confirm({ title, text, ok, danger })) ... */
+export const useConfirm = () => useContext(ConfirmContext)
+// an open dialog covers the rest of the page, so messages are drawn inside the topmost one
+const HostContext = createContext(() => () => {})
+
+const KINDS = {
+  success: { title: 'انجام شد', Icon: CircleCheck, seconds: 4 },
+  error: { title: 'انجام نشد', Icon: CircleAlert, seconds: 7 },
+  warning: { title: 'توجه', Icon: TriangleAlert, seconds: 7 },
+  info: { title: 'پیام', Icon: Info, seconds: 6 },
+}
 
 export function ToastProvider({ children }) {
   const [items, setItems] = useState([])
-  const show = useCallback((message, bad = false) => {
-    const id = Math.random()
-    setItems((list) => [...list, { id, message, bad }])
-    setTimeout(() => setItems((list) => list.filter((i) => i.id !== id)), 4000)
+  const [hosts, setHosts] = useState([])
+  const [question, setQuestion] = useState(null)
+
+  /** type: 'success' (default), 'error' (or true), 'warning' or 'info'. */
+  const show = useCallback((message, type) => {
+    const kind = type === true ? 'error' : KINDS[type] ? type : 'success'
+    // the same message again replaces the old one instead of piling up
+    setItems((list) => [...list.filter((i) => i.message !== message), { id: Math.random(), message, kind }].slice(-3))
   }, [])
+  const dismiss = useCallback((id) => setItems((list) => list.filter((i) => i.id !== id)), [])
+  const register = useCallback((element) => {
+    setHosts((list) => [...list, element])
+    return () => setHosts((list) => list.filter((x) => x !== element))
+  }, [])
+  const ask = useCallback((options) => new Promise((resolve) => setQuestion({ ...options, resolve })), [])
+  const answer = (yes) => {
+    question?.resolve(yes)
+    setQuestion(null)
+  }
+
   return (
     <ToastContext.Provider value={show}>
-      {children}
-      <div className="toast-stack" role="status">
-        {items.map((i) => <div key={i.id} className={`toast-note${i.bad ? ' bad' : ''}`}>{i.message}</div>)}
-      </div>
+      <ConfirmContext.Provider value={ask}>
+        <HostContext.Provider value={register}>
+          {children}
+          {question && <Question {...question} onAnswer={answer} />}
+          {createPortal(
+            <div className="toast-stack" aria-live="polite">
+              {items.map((i) => <Toast key={i.id} {...i} onDone={dismiss} />)}
+            </div>,
+            hosts.at(-1) || document.body,
+          )}
+        </HostContext.Provider>
+      </ConfirmContext.Provider>
     </ToastContext.Provider>
   )
 }
 
+/** One message. It leaves by itself; touching or pointing at it keeps it. */
+function Toast({ id, message, kind, onDone }) {
+  const { title, Icon, seconds } = KINDS[kind]
+  const [held, setHeld] = useState(false)
+  const left = useRef(seconds * 1000)
+  useEffect(() => {
+    if (held) return undefined
+    const started = Date.now()
+    const timer = setTimeout(() => onDone(id), left.current)
+    return () => { clearTimeout(timer); left.current -= Date.now() - started }
+  }, [held, id, onDone])
+  return (
+    <div className={`toast-note ${kind}${held ? ' held' : ''}`} role={kind === 'error' ? 'alert' : 'status'}
+         onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
+      <span className="toast-icon"><Icon size={22} /></span>
+      <div className="toast-body"><strong>{title}</strong><span>{message}</span></div>
+      <button type="button" onClick={() => onDone(id)} aria-label="بستن پیام"><X size={16} /></button>
+      <i style={{ animationDuration: `${seconds}s` }} />
+    </div>
+  )
+}
+
+function Question({ title, text, ok = 'بله', cancel = 'انصراف', danger, onAnswer }) {
+  const Icon = danger ? TriangleAlert : CircleHelp
+  return (
+    <Modal title="" label={title} className="confirm" onClose={() => onAnswer(false)}>
+      <div className="text-center">
+        <span className={`confirm-icon${danger ? ' danger' : ''}`}><Icon size={30} /></span>
+        <h2 className="h5 fw-bold">{title}</h2>
+        {text && <p className="muted">{text}</p>}
+      </div>
+      <div className="actions mt-3">
+        <button type="button" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={() => onAnswer(true)}>{ok}</button>
+        <button type="button" className="btn btn-outline-primary" onClick={() => onAnswer(false)} autoFocus>{cancel}</button>
+      </div>
+    </Modal>
+  )
+}
+
 /** Native <dialog>: focus trap and Escape come with the browser. */
-export function Modal({ title, onClose, children, className = '' }) {
+export function Modal({ title, label, onClose, children, className = '' }) {
   const ref = useRef(null)
-  useEffect(() => { if (!ref.current.open) ref.current.showModal() }, [])
+  const host = useContext(HostContext)
+  useEffect(() => {
+    if (!ref.current.open) ref.current.showModal()
+    return host(ref.current)
+  }, [host])
   // a dialog opened from inside another one must not close its parent
   return (
-    <dialog ref={ref} className={`sheet ${className}`} onClose={(e) => e.target === ref.current && onClose()} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className={`sheet ${className}`} aria-label={label || title} onClose={(e) => e.target === ref.current && onClose()} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="p-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
           <h2 className="h5 fw-bold m-0">{title}</h2>

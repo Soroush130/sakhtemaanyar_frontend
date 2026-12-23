@@ -7,6 +7,7 @@ import { useApi, useTitle } from '../lib/hooks'
 import { Field, Load, Modal, Submit, useSubmit, useToast } from '../components/ui'
 import { Cell, DeleteDialog } from './common'
 import { PanelField } from './fields'
+import { PageHead } from './head'
 
 export default function RecordPage({ meta }) {
   const { id } = useParams()
@@ -14,13 +15,12 @@ export default function RecordPage({ meta }) {
   const state = useApi(creating ? `/panel/r/${meta.key}/new/` : `/panel/r/${meta.key}/${id}/`)
   useTitle(meta.title)
   return (
-    <>
-      <Link className="small d-inline-block mb-2" to={`/panel/r/${meta.key}`}>بازگشت به {meta.title}</Link>
+    <div className="record">
       <Load state={state}>
         {/* a fresh form whenever the server's record differs from the one on screen */}
         {(data) => <Record key={JSON.stringify(data)} meta={meta} data={data} creating={creating} reload={state.reload} />}
       </Load>
-    </>
+    </div>
   )
 }
 
@@ -88,8 +88,9 @@ function Record({ meta, data, creating, reload }) {
   })
 
   return (
-    <div className="d-grid gap-3 record">
-      <h1 className="h5 fw-bold m-0">{creating ? `افزودن: ${data.title}` : data.label}</h1>
+    <div className="d-grid gap-3">
+      <PageHead section={meta.section} back={{ to: `/panel/r/${meta.key}`, label: meta.title }}
+                title={creating ? `افزودن: ${data.title}` : data.label} />
 
       {data.fields.length > 0 && (
         <form className="card p-3" onSubmit={submit} noValidate>

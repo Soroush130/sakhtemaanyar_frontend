@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { dateTime, fa, faText, latin } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
-import { Chips, Field, Load, Submit, useSubmit, useToast } from '../components/ui'
+import { Chips, Field, Load, Submit, useConfirm, useSubmit, useToast } from '../components/ui'
+import { PageHead, SMS_SECTION } from './head'
 
 const wait = (seconds) => {
   if (!seconds) return '—'
@@ -34,11 +35,12 @@ export default function SmsPage() {
   const state = useApi('/panel/sms/')
   const credit = useApi('/panel/sms/credit/')
   const toast = useToast()
+  const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
   useTitle('پیامک و کد ورود')
 
   const act = async (path, method, question) => {
-    if (question && !window.confirm(question)) return
+    if (question && !await confirm({ title: question, ok: 'بله، انجام بده', danger: true })) return
     setBusy(true)
     try {
       const result = await api(path, { method, body: method === 'POST' ? {} : undefined })
@@ -53,10 +55,9 @@ export default function SmsPage() {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
-        <h1 className="h5 fw-bold m-0">پیامک و کد ورود</h1>
-        <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => { state.reload(); credit.reload() }}>تازه‌سازی</button>
-      </div>
+      <PageHead section={SMS_SECTION} title="وضعیت و تنظیم پیامک">
+        <button type="button" className="btn btn-outline-primary" onClick={() => { state.reload(); credit.reload() }}>تازه‌سازی</button>
+      </PageHead>
       <Load state={state}>
         {(data) => (
           <div className="d-grid gap-3">
@@ -183,9 +184,10 @@ function Template({ template, onChanged }) {
   const [templateId, setTemplateId] = useState(template.template_id)
   const [enabled, setEnabled] = useState(template.enabled)
   const [phone, setPhone] = useState('')
+  const confirm = useConfirm()
   const save = useSubmit(async () => {
     if (template.key === 'login_code' && !enabled && template.enabled
-        && !window.confirm('با خاموش کردن کد ورود، هیچ کاربری نمی‌تواند وارد سایت شود. مطمئنید؟')) return
+        && !await confirm({ title: 'کد ورود خاموش شود؟', text: 'با خاموش کردن آن، هیچ کاربری نمی‌تواند وارد سایت شود.', ok: 'بله، خاموش کن', danger: true })) return
     const result = await api(`/panel/sms/templates/${template.key}/`, { method: 'POST', body: { template_id: latin(templateId), enabled } })
     toast(result.message)
     onChanged()

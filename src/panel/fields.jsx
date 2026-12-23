@@ -152,7 +152,7 @@ export function PanelField({ field, value, link, current, onChange, error, disab
         <label className={`btn btn-outline-primary btn-sm${disabled ? ' disabled' : ''}`}>
           انتخاب فایل
           <input type="file" className="visually-hidden" disabled={disabled} aria-label={label}
-                 accept={type === 'image' ? 'image/*' : '.pdf,.jpg,.jpeg,.png'}
+                 accept={field.accept || (type === 'image' ? 'image/*' : '.pdf,.jpg,.jpeg,.png')}
                  onChange={(e) => { setChosen(e.target.files[0]?.name || ''); onChange(e.target.files[0] || null) }} />
         </label>
         <span className="small ms-2">{chosen || 'فایلی انتخاب نشده'}</span>

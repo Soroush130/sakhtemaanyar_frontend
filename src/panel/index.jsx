@@ -1,7 +1,7 @@
 /* The admin panel (/panel): its own sign-in, menu and pages. The server enforces every permission. */
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { House, LogOut, Menu, MessageSquare, X } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ExternalLink, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa, latin } from '../lib/format'
@@ -10,6 +10,7 @@ import { Field, Load, Submit, useSubmit } from '../components/ui'
 import ListPage from './list'
 import RecordPage from './record'
 import SmsPage from './sms'
+import { PageHead, sectionIcon, sectionsOf } from './head'
 import './panel.css'
 
 export default function Panel() {
@@ -61,7 +62,7 @@ function Shell({ user, onSignOut }) {
   const state = useApi('/panel/schema/')
   const location = useLocation()
   const { logout } = useAuth()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false) // the menu drawer, on phones
   useEffect(() => { setOpen(false); window.scrollTo(0, 0) }, [location.pathname])
 
   const signOut = () => logout().then(onSignOut)
@@ -69,31 +70,25 @@ function Shell({ user, onSignOut }) {
   return (
     <Load state={state}>
       {({ resources }) => {
-        const sections = [...new Set(resources.map((r) => r.section))]
+        const sections = sectionsOf(resources, user)
         return (
           <div className="panel">
             <header className="panel-bar">
-              <button type="button" className="pill d-lg-none" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="منو">
-                {open ? <X size={18} /> : <Menu size={18} />}
+              <button type="button" className="panel-icon d-lg-none" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="منو">
+                {open ? <X size={20} /> : <Menu size={20} />}
               </button>
-              <Link to="/panel" className="panel-title">پنل مدیریت</Link>
-              <span className="panel-user d-none d-sm-inline">{user.full_name || user.phone}</span>
-              <Link to="/" className="pill">سایت</Link>
-              <button type="button" className="pill" onClick={signOut}><LogOut size={15} /> خروج</button>
+              <Link to="/panel" className="panel-title"><img src="/brand/mark-on-dark.svg" alt="" />پنل مدیریت</Link>
+              <span className="panel-user d-none d-sm-block">
+                {user.full_name || user.phone}<small>{user.is_superuser ? 'مدیر کل' : 'مدیر سامانه'}</small>
+              </span>
+              <Link to="/" className="panel-icon" aria-label="دیدن سایت" title="دیدن سایت"><ExternalLink size={18} /></Link>
+              <button type="button" className="panel-icon" onClick={signOut} aria-label="خروج" title="خروج"><LogOut size={18} /></button>
             </header>
-            <nav className={`panel-menu${open ? ' open' : ''}`} aria-label="منوی پنل">
-              <NavLink to="/panel" end><House size={16} /> پیشخوان</NavLink>
-              {user.is_superuser && <NavLink to="/panel/sms"><MessageSquare size={16} /> پیامک و کد ورود</NavLink>}
-              {sections.map((section) => (
-                <div key={section}>
-                  <h2>{section}</h2>
-                  {resources.filter((r) => r.section === section).map((r) => <NavLink key={r.key} to={`/panel/r/${r.key}`}>{r.title}</NavLink>)}
-                </div>
-              ))}
-            </nav>
+            {open && <button type="button" className="panel-shade d-lg-none" aria-label="بستن منو" onClick={() => setOpen(false)} />}
+            <SideMenu sections={sections} open={open} />
             <main className="panel-main">
               <Routes>
-                <Route index element={<Home />} />
+                <Route index element={<Home sections={sections} />} />
                 <Route path="sms" element={<SmsPage />} />
                 <Route path="r/:resource" element={<Resource resources={resources} page={ListPage} />} />
                 <Route path="r/:resource/:id" element={<Resource resources={resources} page={RecordPage} />} />
@@ -107,6 +102,38 @@ function Shell({ user, onSignOut }) {
   )
 }
 
+/** One box per section of the site; only the one in use is open. */
+function SideMenu({ sections, open }) {
+  const { pathname } = useLocation()
+  const current = sections.find((s) => s.items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`)))?.name
+  const [shown, setShown] = useState(current || null)
+  useEffect(() => { if (current) setShown(current) }, [current])
+
+  return (
+    <nav className={`panel-menu${open ? ' open' : ''}`} aria-label="منوی پنل">
+      <NavLink to="/panel" end className="panel-home"><LayoutDashboard size={19} /> پیشخوان</NavLink>
+      {sections.map((section) => {
+        const Icon = sectionIcon(section.name)
+        const expanded = shown === section.name
+        return (
+          <section key={section.name} className={`menu-group${expanded ? ' open' : ''}${current === section.name ? ' current' : ''}`}>
+            <button type="button" aria-expanded={expanded} onClick={() => setShown(expanded ? null : section.name)}>
+              <span className="menu-window"><Icon size={18} /></span>
+              <span>{section.name}</span>
+              <ChevronDown size={16} className="menu-arrow" />
+            </button>
+            {expanded && (
+              <ul>
+                {section.items.map((item) => <li key={item.to}><NavLink to={item.to}>{item.title}</NavLink></li>)}
+              </ul>
+            )}
+          </section>
+        )
+      })}
+    </nav>
+  )
+}
+
 function Resource({ resources, page: Page }) {
   const { resource, id } = useParams()
   const meta = resources.find((r) => r.key === resource)
@@ -115,14 +142,14 @@ function Resource({ resources, page: Page }) {
   return <Page key={`${resource}/${id || ''}`} meta={meta} />
 }
 
-function Home() {
+function Home({ sections }) {
   const state = useApi('/panel/stats/')
   useTitle('پنل مدیریت')
   return (
     <Load state={state}>
       {(data) => (
         <>
-          <h1 className="h5 fw-bold mb-3">پیشخوان</h1>
+          <PageHead title="پیشخوان" note="نگاهی به سایت و کارهایی که منتظر شماست" />
           <div className="stats mb-3">
             {data.cards.map((c) => (
               <Link key={c.label} to={c.to === 'sms' ? '/panel/sms' : `/panel/r/${c.to}`} className="card p-3 text-decoration-none">
@@ -131,18 +158,31 @@ function Home() {
             ))}
           </div>
           {data.waiting.length > 0 && (
-            <section className="card p-3">
+            <section className="card p-3 mb-4">
               <h2 className="h6 fw-bold">منتظر رسیدگی</h2>
-              <div className="menu-list">
+              <div className="menu-list waiting-list">
                 {data.waiting.map((w) => (
                   <Link key={w.label} to={`/panel/r/${w.to}`}>
                     <span className="flex-grow-1">{w.label}</span>
                     <span className={`badge ${w.count ? 'text-bg-warning' : 'text-bg-secondary'}`}>{fa(w.count)}</span>
+                    <ChevronLeft size={16} className="muted" />
                   </Link>
                 ))}
               </div>
             </section>
           )}
+          <h2 className="h6 fw-bold">بخش‌های پنل</h2>
+          <div className="section-grid">
+            {sections.map((section) => {
+              const Icon = sectionIcon(section.name)
+              return (
+                <section key={section.name} className="card p-3">
+                  <h3><span className="menu-window"><Icon size={18} /></span>{section.name}</h3>
+                  <div>{section.items.map((item) => <Link key={item.to} to={item.to}>{item.title}</Link>)}</div>
+                </section>
+              )
+            })}
+          </div>
         </>
       )}
     </Load>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Bell, CreditCard, PieChart, ShieldCheck, Users } from 'lucide-react'
+import { BarChart3, Bell, CreditCard, FileText, GraduationCap, PieChart, PlayCircle, ShieldCheck, Users } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa, faText, jalali } from '../lib/format'
@@ -10,7 +10,7 @@ import { Field, Modal, Submit, useFields, useSubmit, useToast } from '../compone
 import '../styles/landing.css'
 
 const ICONS = { chart: BarChart3, payment: CreditCard, users: Users, bell: Bell, share: PieChart, security: ShieldCheck }
-const SECTIONS = [['features', 'ویژگی‌ها'], ['how-it-works', 'نحوه کار'], ['testimonials', 'نظرات'], ['contact', 'تماس']]
+const SECTIONS = [['features', 'ویژگی‌ها'], ['how-it-works', 'نحوه کار'], ['learn', 'آموزش'], ['testimonials', 'نظرات'], ['contact', 'تماس']]
 
 export default function Landing() {
   useTitle('')
@@ -94,6 +94,23 @@ export default function Landing() {
               <div className="step-content"><h4>{s.title}</h4><p>{s.description}</p></div>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section id="learn" className="py-5">
+        <div className="container">
+          <div className="learn-band">
+            <span className="learn-window"><GraduationCap size={40} /></span>
+            <div>
+              <h2 className="section-title">آموزش کار با ساختمون یار</h2>
+              <p>راهنمای تصویری و ویدیویی برای مدیران و ساکنین؛ وارد سامانه شوید، ببینید و اگر خواستید دانلود کنید.</p>
+              <ul>
+                <li><PlayCircle size={18} /> ویدیوهای کوتاه آموزشی</li>
+                <li><FileText size={18} /> راهنمای PDF با عکس صفحه‌ها</li>
+              </ul>
+              <Link className="btn btn-teal-solid" to="/learn">دیدن آموزش‌ها</Link>
+            </div>
+          </div>
         </div>
       </section>
 

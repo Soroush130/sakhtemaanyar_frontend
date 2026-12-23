@@ -7,7 +7,7 @@ import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { RejectModal } from '../components/money'
 import { CostDetail, CostModal, CostRow } from './costs'
-import { Attachments, Badge, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { Attachments, Badge, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
 
 export const managerLinks = (id) => [
   [`/buildings/${id}/manage`, 'خانه', House, true],
@@ -91,12 +91,13 @@ export function ManagerDashboard() {
 /** Everything that needs the manager's answer, answerable right here. */
 function Waiting({ data, buildingId, reload }) {
   const toast = useToast()
+  const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
   const [refusing, setRefusing] = useState(null) // the payment being rejected
   const answer = async (url, status, reason) => {
     if (status === 'rejected' && !reason) {
       if (url.startsWith('/payments/')) return setRefusing(url)
-      if (!window.confirm('رد شود؟')) return
+      if (!await confirm({ title: 'این درخواست رد شود؟', ok: 'بله، رد کن', danger: true })) return
     }
     setBusy(true)
     try {
@@ -339,7 +340,7 @@ function Answer({ status, onChange, onReject }) {
   return (
     <span className="d-inline-flex gap-2">
       <button type="button" className="btn btn-sm btn-success" onClick={() => onChange('approved')}>تأیید</button>
-      <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => (onReject ? onReject() : window.confirm('رد شود؟') && onChange('rejected'))}>رد</button>
+      <button type="button" className="btn btn-sm btn-outline-danger" onClick={onReject}>رد</button>
     </span>
   )
 }

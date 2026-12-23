@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Bell, BellRing, Building2, LogOut, Menu, User } from 'lucide-react'
+import { ArrowRight, Bell, BellRing, Building2, GraduationCap, LogOut, Menu, User } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa } from '../lib/format'
@@ -37,6 +37,9 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow }) {
             <Title>{title || '\u00a0'}</Title>
             <small>{subtitle || '\u00a0'}</small>
           </div>
+          <NavLink to="/learn" className="topbar-icon" aria-label="آموزش" title="آموزش">
+            <GraduationCap size={20} />
+          </NavLink>
           <NavLink to="/notifications" className="topbar-icon" aria-label="اعلان‌ها" title="اعلان‌ها">
             <Bell size={20} />{unread > 0 && <span className="badge">{fa(unread)}</span>}
           </NavLink>
@@ -69,6 +72,7 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow }) {
           <div className="menu-list">
             <Link to="/profile" onClick={close}><User size={22} />پروفایل من</Link>
             <Link to="/buildings?all=1" onClick={close}><Building2 size={22} />ساختمان‌های من</Link>
+            <Link to="/learn" onClick={close}><GraduationCap size={22} />آموزش کار با سامانه</Link>
             <PushButton />
             <button type="button" onClick={signOut}><LogOut size={22} />خروج</button>
           </div>
@@ -124,12 +128,10 @@ export function VersionToast() {
   if (!info) return null
   const close = () => { localStorage.setItem('lastSeenAppVersion', info.version); setInfo(null) }
   return (
-    <div className="toast-stack" style={{ insetInlineStart: 'auto', insetInlineEnd: '1rem' }}>
-      <div className="toast-note">
-        <strong>نسخه جدید {info.version}</strong>
-        <p className="small my-2" style={{ whiteSpace: 'pre-line' }}>{info.changelog}</p>
-        <button type="button" className="btn btn-sm btn-primary" onClick={close}>متوجه شدم</button>
-      </div>
-    </div>
+    <aside className="version-note" aria-label="نسخه جدید">
+      <strong>نسخه جدید {info.version}</strong>
+      <p className="small my-2" style={{ whiteSpace: 'pre-line' }}>{info.changelog}</p>
+      <button type="button" className="btn btn-sm btn-primary" onClick={close}>متوجه شدم</button>
+    </aside>
   )
 }

@@ -7,6 +7,7 @@ import { Login } from './pages/auth'
 import SelectBuilding from './pages/buildings'
 import { Events, MaintenanceDetail, MaintenanceList } from './pages/community'
 import CompleteMembership from './pages/complete'
+import Learn from './pages/learn'
 import Costs from './pages/costs'
 import Pay from './pages/pay'
 import Settings from './pages/settings'
@@ -30,6 +31,7 @@ const PRIVATE = [
   ['/join/:code', <SelectBuilding />],
   ['/complete/:requestId', <CompleteMembership />],
   ['/profile', <Profile />],
+  ['/learn', <Learn />],
   ['/notifications', <Notifications />],
   ['/buildings/:buildingId/manage', <ManagerDashboard />],
   ['/buildings/:buildingId/units', <Units />],
