@@ -33,3 +33,4 @@
   .panel-menu.open { display: block; }
   .panel-menu a { min-height: 44px; }
 }
+.template-text { white-space: pre-wrap; font-family: var(--sy-font); background: var(--sy-cream); border-radius: 12px; padding: .75rem; }

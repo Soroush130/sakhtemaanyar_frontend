@@ -237,3 +237,9 @@ button.sy-win { border: 0; }
 
 .date-row .form-select { padding-inline: .35rem 1.15rem; background-position: left .3rem center; background-size: 11px; }
 .code-input input { text-align: center; font-size: 1.6rem; letter-spacing: .5em; }
+
+/* ── Building code ── */
+.join-card { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.join-value { font-size: 1.7rem; font-weight: 800; letter-spacing: .2em; }
+.join-code input { text-align: center; font-size: 1.6rem; letter-spacing: .3em; text-transform: uppercase; }
+.alert-success { --bs-alert-bg: var(--sy-ok-soft); --bs-alert-color: var(--sy-ok-deep); --bs-alert-border-color: #c9d1b4; }

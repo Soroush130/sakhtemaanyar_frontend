@@ -6,6 +6,7 @@ import { Notifications, Profile } from './pages/account'
 import { Login } from './pages/auth'
 import SelectBuilding from './pages/buildings'
 import { Events, MaintenanceDetail, MaintenanceList } from './pages/community'
+import CompleteMembership from './pages/complete'
 import Landing from './pages/landing'
 import { ManagerDashboard, Memberships, PaymentHistory, Units } from './pages/manager'
 import Report from './pages/report'
@@ -23,7 +24,8 @@ function Private({ children }) {
 
 const PRIVATE = [
   ['/buildings', <SelectBuilding />],
-  ['/join/:buildingId', <SelectBuilding />],
+  ['/join/:code', <SelectBuilding />],
+  ['/complete/:requestId', <CompleteMembership />],
   ['/profile', <Profile />],
   ['/notifications', <Notifications />],
   ['/buildings/:buildingId/manage', <ManagerDashboard />],

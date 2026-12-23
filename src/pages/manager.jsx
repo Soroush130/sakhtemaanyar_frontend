@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BarChart3, Building2, CalendarDays, DoorOpen, House, Phone, UserPlus, Wallet, Wrench } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, Copy, DoorOpen, House, Phone, UserPlus, Wallet, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, fa, faText, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
@@ -45,6 +45,7 @@ export function ManagerDashboard() {
     <ManagerPage title="داشبورد مدیریت" state={state}>
       {(data) => (
         <>
+          <JoinCode code={data.building.join_code} />
           <div className="actions mb-3">
             <button type="button" className="btn btn-primary btn-lg" onClick={() => setModal({ kind: 'cost' })}>ثبت هزینه</button>
             <button type="button" className="btn btn-outline-primary btn-lg" onClick={() => setModal({ kind: 'payment' })}>ثبت دریافت پول</button>
@@ -52,7 +53,7 @@ export function ManagerDashboard() {
           <Waiting data={data} buildingId={buildingId} reload={state.reload} />
           <Facade units={data.units} onPick={(unit) => setModal({ kind: 'unit', unit })} />
           {data.units.length < 2 && <p className="muted small mt-2 mb-0">هنوز همسایه‌ای عضو نشده. لینک دعوت را برایشان بفرستید.</p>}
-          <Invite buildingId={buildingId} name={data.building.name} />
+          <Invite code={data.building.join_code} name={data.building.name} />
           <Stats data={data} />
 
           <section className="card p-3 mb-3">
@@ -111,7 +112,8 @@ function Waiting({ data, buildingId, reload }) {
   const items = [
     ...data.join_requests.map((r) => ({
       key: `j${r.id}`, url: `/memberships/${r.id}/`, title: `${r.user_name} می‌خواهد عضو شود`,
-      detail: `واحد ${faText(r.unit_number)}${r.message ? ` · ${r.message}` : ''}`,
+      detail: [r.unit_number !== null && `واحد ${faText(r.unit_number)}`, <bdi key="p">{faText(r.user_phone)}</bdi>, r.message]
+        .filter(Boolean).flatMap((part, i) => (i ? [' · ', part] : [part])),
     })),
     ...data.pending_payments.map((p) => ({
       key: `p${p.id}`, url: `/payments/${p.id}/`, title: `واحد ${faText(p.unit_number)}: ${toman(p.amount)} واریز کرده`,
@@ -152,11 +154,33 @@ function ReceiptLink({ id }) {
   )
 }
 
-/** A link neighbours open to join this building: no searching by postal code. */
-function Invite({ buildingId, name }) {
+/** What a neighbour types to ask to join: shown first, copied with one tap. */
+function JoinCode({ code }) {
+  const toast = useToast()
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      toast('کد کپی شد.')
+    } catch {
+      toast(`کپی نشد. کد را دستی بفرستید: ${code}`, true)
+    }
+  }
+  return (
+    <div className="card p-3 mb-3 join-card">
+      <div>
+        <span className="muted small d-block">کد ساختمان (برای عضویت ساکنین)</span>
+        <bdi dir="ltr" className="join-value">{code}</bdi>
+      </div>
+      <button type="button" className="btn btn-primary" onClick={copy}><Copy size={18} /> کپی</button>
+    </div>
+  )
+}
+
+/** A link neighbours open to join this building, with the code already filled in. */
+function Invite({ code, name }) {
   const toast = useToast()
   const invite = async () => {
-    const url = `${window.location.origin}/join/${buildingId}`
+    const url = `${window.location.origin}/join/${code}`
     try {
       if (navigator.share) return await navigator.share({ title: name, text: `برای عضویت در ${name} در ساختمون یار:`, url })
       await navigator.clipboard.writeText(url)
@@ -569,7 +593,10 @@ export function Memberships() {
               {data.requests.map((r) => (
                 <tr key={r.id}>
                   <td data-label="کاربر">{r.user_name}<div className="small muted" dir="ltr">{r.user_phone}</div></td>
-                  <td data-label="واحد">واحد {faText(r.unit_number)}، طبقه {faText(r.unit_floor)}</td>
+                  <td data-label="واحد">
+                    {r.unit_number !== null ? `واحد ${faText(r.unit_number)}، طبقه ${faText(r.unit_floor)}`
+                      : r.needs_details ? 'منتظر تکمیل توسط ساکن' : 'بعد از تأیید'}
+                  </td>
                   <td data-label="پیام" className="text-wrap">{r.message || '—'}</td>
                   <td data-label="تاریخ">{date(r.created_at)}</td>
                   <td data-label="وضعیت">

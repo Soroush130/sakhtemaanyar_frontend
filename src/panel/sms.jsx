@@ -110,7 +110,7 @@ export default function SmsPage() {
               )}
             </section>
 
-            <TestMessage onSent={() => { state.reload(); credit.reload() }} />
+            <Templates onChanged={() => { state.reload(); credit.reload() }} />
           </div>
         )}
       </Load>
@@ -158,22 +158,77 @@ function Lookup() {
   )
 }
 
-function TestMessage({ onSent }) {
-  const toast = useToast()
-  const [phone, setPhone] = useState('')
-  const { submit, busy } = useSubmit(async () => {
-    const result = await api('/panel/sms/test/', { method: 'POST', body: { phone: latin(phone) } })
-    toast(result.message)
-    onSent()
-  })
+/** Every message the site can send: its sms.ir template code, its switch and a test. */
+function Templates({ onChanged }) {
+  const state = useApi('/panel/sms/templates/')
   return (
-    <section className="card p-3">
-      <h2 className="h6 fw-bold">پیامک آزمایشی</h2>
-      <p className="small muted">کد ۱۲۳۴۵ با قالب ورود فرستاده می‌شود و از اعتبار پنل کم می‌کند.</p>
-      <form onSubmit={submit}>
-        <Field aria-label="شماره موبایل" dir="ltr" inputMode="numeric" placeholder="09123456789" value={phone} onChange={setPhone} />
-        <Submit busy={busy} className="btn btn-outline-primary">ارسال</Submit>
-      </form>
+    <section>
+      <h2 className="h6 fw-bold">قالب‌های پیامک</h2>
+      <Load state={state}>
+        {(data) => (
+          <div className="d-grid gap-3">
+            {!data.has_api_key && <div className="alert alert-warning mb-0">کلید API پیامک (SMSIR_API_KEY) روی سرور وارد نشده است.</div>}
+            {data.templates.map((t) => (
+              <Template key={`${t.key}-${t.template_id}-${t.enabled}`} template={t} onChanged={() => { state.reload(); onChanged() }} />
+            ))}
+          </div>
+        )}
+      </Load>
     </section>
+  )
+}
+
+function Template({ template, onChanged }) {
+  const toast = useToast()
+  const [templateId, setTemplateId] = useState(template.template_id)
+  const [enabled, setEnabled] = useState(template.enabled)
+  const [phone, setPhone] = useState('')
+  const save = useSubmit(async () => {
+    if (template.key === 'login_code' && !enabled && template.enabled
+        && !window.confirm('با خاموش کردن کد ورود، هیچ کاربری نمی‌تواند وارد سایت شود. مطمئنید؟')) return
+    const result = await api(`/panel/sms/templates/${template.key}/`, { method: 'POST', body: { template_id: latin(templateId), enabled } })
+    toast(result.message)
+    onChanged()
+  })
+  const test = useSubmit(async () => {
+    const result = await api('/panel/sms/test/', { method: 'POST', body: { phone: latin(phone), key: template.key } })
+    toast(result.message)
+    onChanged()
+  })
+  const copy = () => navigator.clipboard.writeText(template.text).then(() => toast('متن قالب کپی شد.'), () => toast('کپی نشد.', true))
+  const [state, color] = !template.enabled ? ['خاموش', 'text-bg-secondary']
+    : template.ready ? ['آماده ارسال', 'text-bg-success'] : ['کد یا کلید وارد نشده', 'text-bg-warning']
+
+  return (
+    <div className="card p-3">
+      <div className="d-flex justify-content-between align-items-start gap-2">
+        <h3 className="h6 fw-bold mb-1">{template.title}</h3><span className={`badge ${color}`}>{state}</span>
+      </div>
+      <p className="small muted">{template.when}</p>
+      <form onSubmit={save.submit}>
+        <Field label="کد (شناسه) قالب در sms.ir" dir="ltr" inputMode="numeric" value={templateId} onChange={setTemplateId}
+               error={save.errors.template_id} hint={template.from_env ? `فعلاً از تنظیمات سرور خوانده می‌شود: ${template.from_env}` : undefined} />
+        <label className="form-check form-switch mb-2">
+          <input type="checkbox" role="switch" className="form-check-input" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+          <span className="form-check-label">ارسال این پیامک روشن باشد</span>
+        </label>
+        <p className="small muted">{template.off}</p>
+        <Submit busy={save.busy} className="btn btn-primary">ذخیره</Submit>
+      </form>
+      <details className="more mt-2">
+        <summary>متن قالب برای ساختن در sms.ir</summary>
+        <pre className="template-text" dir="rtl">{template.text}</pre>
+        <ul className="small">{template.variables.map(([name, meaning]) => <li key={name}><bdi dir="ltr">#{name}#</bdi> : {meaning}</li>)}</ul>
+        <button type="button" className="btn btn-sm btn-outline-primary" onClick={copy}>کپی متن</button>
+      </details>
+      <details className="more">
+        <summary>ارسال آزمایشی</summary>
+        <p className="small muted">با کد ذخیره‌شده فرستاده می‌شود و از اعتبار پنل کم می‌کند.</p>
+        <form className="d-flex gap-2" onSubmit={test.submit}>
+          <input className="form-control" dir="ltr" inputMode="numeric" placeholder="09123456789" aria-label="شماره موبایل" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <Submit busy={test.busy} className="btn btn-outline-primary">ارسال</Submit>
+        </form>
+      </details>
+    </div>
   )
 }
