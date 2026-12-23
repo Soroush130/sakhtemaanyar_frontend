@@ -83,6 +83,7 @@ export default function ResidentDashboard() {
                       )}
                     </div>
                   ))}
+                  <Link to={`/units/${unitId}/pay?view=history`} className="btn btn-link">همه پرداخت‌ها و گزارش</Link>
                 </section>}
 
                 <section className="card p-3">

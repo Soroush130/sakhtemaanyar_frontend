@@ -8,11 +8,11 @@ import { daysFromNow, JalaliField } from '../components/money'
 import { Chips, Load } from '../components/ui'
 import { ManagerPage } from './manager'
 
-const PERIODS = [['month', 'این ماه'], ['quarter', '۳ ماه اخیر'], ['year', 'امسال'], ['all', 'از ابتدا'], ['custom', 'دلخواه']]
+export const PERIODS = [['month', 'این ماه'], ['quarter', '۳ ماه اخیر'], ['year', 'امسال'], ['all', 'از ابتدا'], ['custom', 'دلخواه']]
 const COLORS = ['#944123', '#d9826b', '#c8943f', '#5f7550', '#5a2415', '#a4475a', '#c6ac93']
 const percent = (value, total) => `${total > 0 ? Math.min((value / total) * 100, 100) : 0}%`
 
-function range(period, custom) {
+export function range(period, custom) {
   const now = jalali()
   if (period === 'month') return { from: `${now.year}/${now.month}/1` }
   if (period === 'quarter') {
@@ -99,16 +99,16 @@ export default function Report() {
   )
 }
 
-function Trend({ months }) {
+export function Trend({ months, title = 'هزینه و دریافتی ماه به ماه', names = ['هزینه', 'دریافتی'] }) {
   const top = Math.max(...months.flatMap((t) => [t.expense, t.received]), 1)
   return (
     <div className="card p-3 h-100">
-      <h2 className="h6 fw-bold">هزینه و دریافتی ماه به ماه</h2>
+      <h2 className="h6 fw-bold">{title}</h2>
       {months.length === 0 ? <p className="muted mb-0">در این بازه چیزی ثبت نشده است.</p> : (
         <>
           <div className="columns columns-scroll">
             {months.map((t) => (
-              <div key={t.label} title={`${faText(t.label)}: هزینه ${fa(t.expense)}، دریافتی ${fa(t.received)}`}>
+              <div key={t.label} title={`${faText(t.label)}: ${names[0]} ${fa(t.expense)}، ${names[1]} ${fa(t.received)}`}>
                 <span>
                   <i style={{ height: percent(t.expense, top), background: 'var(--sy-coral)' }} />
                   <i style={{ height: percent(t.received, top), background: 'var(--sy-brick-deep)' }} />
@@ -118,7 +118,7 @@ function Trend({ months }) {
             ))}
           </div>
           <div className="small muted mt-2">
-            <span style={{ color: 'var(--sy-coral)' }}>■</span> هزینه <span style={{ color: 'var(--sy-brick-deep)' }}>■</span> دریافتی
+            <span style={{ color: 'var(--sy-coral)' }}>■</span> {names[0]} <span style={{ color: 'var(--sy-brick-deep)' }}>■</span> {names[1]}
           </div>
         </>
       )}

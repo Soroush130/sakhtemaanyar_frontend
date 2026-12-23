@@ -288,3 +288,8 @@ button.sy-win { border: 0; }
 .attachment-name { min-width: 0; overflow-wrap: anywhere; font-size: .85rem; }
 .attachment figcaption .btn { flex: none; }
 
+
+/* two views of one tab */
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 40px; background: #eadbca; }
+.switch a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 40px; color: var(--sy-ink); text-decoration: none; }
+.switch a[aria-current] { background: var(--sy-brick); color: var(--sy-paper); font-weight: 700; }

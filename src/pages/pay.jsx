@@ -1,6 +1,6 @@
 /* Paying, on one screen and in order: how much, to which card, then tell the manager. */
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Camera, CircleCheck } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { toman } from '../lib/format'
@@ -8,21 +8,30 @@ import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { CopyRow, groupCard } from '../components/money'
 import { Field, Load, MoneyField, Submit, useSubmit } from '../components/ui'
+import History from './history'
 import { residentLinks, stillToPay, unitLabel } from './resident'
 
 export default function Pay() {
   const { unitId } = useParams()
   const state = useApi(`/units/${unitId}/dashboard/`)
-  useTitle('پرداخت')
+  const [params] = useSearchParams()
+  const history = params.get('view') === 'history'
+  useTitle(history ? 'سابقه و گزارش پرداخت' : 'پرداخت')
   return (
     <>
-      <TopBar title={state.data?.building.name} subtitle={unitLabel(state.data?.unit)} links={residentLinks(unitId)} heading="پرداخت" narrow />
+      <TopBar title={state.data?.building.name} subtitle={unitLabel(state.data?.unit)} links={residentLinks(unitId)} heading="پرداخت‌ها" narrow />
       <main className="page page-narrow">
-        <Load state={state}>
-          {(data) => (data.unit.is_manager
-            ? <p className="card p-3 text-center muted">سهم واحد مدیر پرداخت‌شده حساب می‌شود؛ لازم نیست چیزی ثبت کنید.</p>
-            : <PayForm unitId={unitId} data={data} />)}
-        </Load>
+        <nav className="switch mb-3" aria-label="بخش پرداخت‌ها">
+          <Link to={`/units/${unitId}/pay`} aria-current={history ? undefined : 'page'}>پرداخت کردن</Link>
+          <Link to={`/units/${unitId}/pay?view=history`} aria-current={history ? 'page' : undefined}>سابقه و گزارش</Link>
+        </nav>
+        {history ? <History unitId={unitId} /> : (
+          <Load state={state}>
+            {(data) => (data.unit.is_manager
+              ? <p className="card p-3 text-center muted">سهم واحد مدیر پرداخت‌شده حساب می‌شود؛ لازم نیست چیزی ثبت کنید.</p>
+              : <PayForm unitId={unitId} data={data} />)}
+          </Load>
+        )}
       </main>
     </>
   )

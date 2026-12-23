@@ -1,6 +1,7 @@
 /* The building's costs: add, correct, remove. */
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
+import { Pencil } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, faText, jalali, noon, toman } from '../lib/format'
 import { useApi } from '../lib/hooks'
@@ -41,6 +42,7 @@ export function CostRow({ cost, onOpen }) {
         {date(cost.created_at)}
         {cost.due_date && ` · مهلت: ${date(noon(cost.due_date))}`}
       </span>
+      <span className="cost-more d-flex"><Pencil size={14} /> ویرایش</span>
     </button>
   )
 }
@@ -76,7 +78,7 @@ export function CostModal({ buildingId, onClose, onDone }) {
 export function CostDetail({ id, onClose, onDone }) {
   const state = useApi(`/costs/${id}/`)
   return (
-    <Modal title="جزئیات هزینه" onClose={onClose}>
+    <Modal title="ویرایش هزینه" onClose={onClose}>
       <Load state={state}>{(cost) => <CostForm cost={cost} onDone={onDone} />}</Load>
     </Modal>
   )
@@ -84,14 +86,21 @@ export function CostDetail({ id, onClose, onDone }) {
 
 const jalaliText = (day) => { const j = jalali(noon(day)); return `${j.year}/${j.month}/${j.day}` }
 
+/** Everything about a recorded cost can be corrected, its invoices included. */
 function CostForm({ cost, onDone }) {
   const toast = useToast()
+  // a title made up from the category follows the category when that changes
+  const automatic = cost.category === 'سایر' ? 'هزینه ساختمان' : `هزینه ${cost.category}`
   const [values, bind] = useFields({
-    title: cost.title, amount: String(Math.round(cost.amount)), due_date: cost.due_date ? jalaliText(cost.due_date) : '',
+    category: cost.category, title: cost.title === automatic ? '' : cost.title, amount: String(Math.round(cost.amount)),
+    description: cost.description || '', due_date: cost.due_date ? jalaliText(cost.due_date) : '',
   })
+  const [removed, setRemoved] = useState([])
+  const [files, setFiles] = useState([])
   const [confirming, setConfirming] = useState(false)
   const { submit, busy, errors } = useSubmit(async () => {
-    await api(`/costs/${cost.id}/`, { method: 'PATCH', body: values })
+    if (!Number(values.amount)) throw new Error('مبلغ را وارد کنید.')
+    await api(`/costs/${cost.id}/`, { method: 'PATCH', body: formData({ ...values, remove_files: removed.join(',') }, files) })
     toast('تغییرات ذخیره شد.')
     onDone()
   })
@@ -100,16 +109,28 @@ function CostForm({ cost, onDone }) {
     toast('هزینه حذف شد.')
     onDone()
   })
+  const toggle = (id) => setRemoved((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
   return (
     <>
-      <p className="small muted">{cost.category} · ثبت در {faText(date(cost.created_at))}</p>
-      {cost.description && <p style={{ whiteSpace: 'pre-line' }}>{cost.description}</p>}
-      <Attachments items={cost.attachments} />
+      <p className="small muted">ثبت در {faText(date(cost.created_at))}</p>
       <form onSubmit={submit}>
-        <Field label="عنوان" {...bind('title')} />
+        <Chips label="برای چه چیزی؟" options={CATEGORIES} {...bind('category')} />
         <MoneyField label="مبلغ" {...bind('amount')} />
+        <Field label="عنوان" placeholder={values.category === 'سایر' ? 'هزینه ساختمان' : `هزینه ${values.category}`} {...bind('title')} />
+        <Field label="توضیح" textarea {...bind('description')} />
         <DeadlineField {...bind('due_date')} current={cost.due_date} error={errors.due_date} />
-        <Submit busy={busy}>ذخیره تغییرات</Submit>
+        {cost.attachments.map((a) => (
+          <div key={a.id} className="mb-2">
+            {removed.includes(a.id)
+              ? <p className="small text-danger mb-1"><bdi>{a.name}</bdi> با ذخیره کردن پاک می‌شود.</p>
+              : <Attachments items={[a]} />}
+            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => toggle(a.id)}>
+              {removed.includes(a.id) ? 'پاک نشود' : 'حذف این فایل'}
+            </button>
+          </div>
+        ))}
+        <FilePicker label="افزودن فاکتور" files={files} onChange={setFiles} />
+        <Submit busy={busy} className="btn btn-primary btn-lg w-100">ذخیره تغییرات</Submit>
       </form>
       {confirming
         ? <button type="button" className="btn btn-danger w-100 mt-2" disabled={remove.busy} onClick={remove.submit}>برای حذف دوباره بزنید</button>
