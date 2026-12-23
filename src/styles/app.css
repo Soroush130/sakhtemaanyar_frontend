@@ -65,22 +65,40 @@ h1, h2, h3, h4, h5, h6 { text-wrap: balance; }
   --bs-btn-hover-bg: var(--sy-brick); --bs-btn-hover-border-color: var(--sy-brick); --bs-btn-active-bg: var(--sy-brick-deep);
 }
 
-/* ── Top bar: the deep brick wall ── */
+/* ── Top bar: the deep brick wall; the open page is the lit tab that runs into the page below ── */
 .topbar { background: var(--sy-brick-deep); color: var(--sy-cream); }
+.topbar .topbar-row { display: flex; align-items: center; gap: .6rem; padding-block: .7rem; }
+.topbar-id { flex: 1; min-width: 0; line-height: 1.5; }
+.topbar-id h1, .topbar-id strong { display: block; font-size: 1.1rem; font-weight: 800; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-id small { display: block; color: var(--sy-tan); font-size: .8rem; }
+.topbar-mark, .topbar-icon { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; text-decoration: none; }
+.topbar-mark { border-radius: 24px 24px 5px 5px; background: var(--sy-glow); color: var(--sy-brick-deep); }
+.topbar-icon { border-radius: 50%; border: 0; background: rgba(244,232,218,.1); color: var(--sy-cream); }
+.topbar-mark:hover { color: var(--sy-brick-deep); background: var(--sy-cream); }
+.topbar-icon:hover, .topbar-icon.active { background: var(--sy-coral); color: var(--sy-ink); }
+.topbar-icon .badge { position: absolute; top: -3px; inset-inline-end: -3px; min-width: 20px; border-radius: 20px; background: var(--sy-glow); color: var(--sy-ink); }
+.topbar .topbar-tabs { gap: 2px; padding-block: 0; overflow-x: auto; }
+.topbar-tabs a { display: inline-flex; align-items: center; gap: .35rem; padding: .55rem .7rem .65rem; border-radius: 22px 22px 0 0; color: var(--sy-cream); font-size: .85rem; white-space: nowrap; text-decoration: none; }
+.topbar-tabs a:hover { background: rgba(244,232,218,.12); }
+.topbar-tabs a.active { background: var(--sy-cream); color: var(--sy-brick-deep); font-weight: 800; }
+.topbar-tabs a:focus-visible { outline-offset: -3px; }
+
+/* the site admin panel's bar */
 .topbar h1 { font-size: 1.15rem; font-weight: 800; margin: 0; }
 .topbar small { color: var(--sy-tan); }
-.topbar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .pill {
   display: inline-flex; align-items: center; gap: .35rem; border-radius: 40px; padding: .35rem .85rem; font-size: .82rem;
   color: var(--sy-cream); text-decoration: none; background: rgba(244,232,218,.1); border: 1px solid rgba(198,172,147,.35);
 }
 .pill:hover, .pill.active { background: var(--sy-coral); border-color: var(--sy-coral); color: var(--sy-ink); }
-.pill .badge { background: var(--sy-glow); color: var(--sy-ink); }
 
 .page { max-width: 1100px; margin: 0 auto; padding: 1.25rem .9rem 3rem; }
 .page-narrow { max-width: 720px; }
 .stat b { display: block; font-size: clamp(1.05rem, 5.2vw, 1.45rem); font-weight: 800; }
 .muted { color: var(--sy-muted); }
+.page-heading { padding-bottom: 0; }
+.page-heading h1 { font-size: 1.3rem; font-weight: 800; margin: 0; }
+.page-heading + main.page { padding-top: .9rem; }
 .table { --bs-table-bg: transparent; margin: 0; }
 .table td, .table th { vertical-align: middle; white-space: nowrap; }
 .clickable { cursor: pointer; }
@@ -204,7 +222,6 @@ button.sy-win { border: 0; }
   html { font-size: 17px; }
 }
 @media (max-width: 991.98px) {
-  .topbar-nav.has-tabs { display: none; }
   body:has(.tabbar) { padding-bottom: 70px; }
   body:has(.tabbar) .toast-stack { bottom: 5rem; }
 }

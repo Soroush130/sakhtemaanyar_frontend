@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BarChart3, Building2, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
+import { BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, fa, faText, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
@@ -13,22 +13,21 @@ export const managerLinks = (id) => [
   [`/buildings/${id}/manage`, 'خانه', House, true],
   [`/buildings/${id}/units`, 'واحدها', DoorOpen, true],
   [`/buildings/${id}/payments`, 'پرداخت‌ها', Wallet, true],
-  [`/buildings/${id}/maintenance`, 'تعمیرات', Wrench, true],
   [`/buildings/${id}/costs`, 'هزینه‌ها', Receipt],
-  [`/buildings/${id}/settings`, 'کارت و سررسید', CreditCard],
-  [`/buildings/${id}/memberships`, 'درخواست‌های عضویت', UserPlus],
-  [`/buildings/${id}/report`, 'گزارش مالی', BarChart3],
+  [`/buildings/${id}/maintenance`, 'تعمیرات', Wrench, true],
   [`/buildings/${id}/events`, 'رویدادها', CalendarDays],
-  ['/buildings?all=1', 'ساختمان‌های من', Building2],
+  [`/buildings/${id}/report`, 'گزارش', BarChart3],
+  [`/buildings/${id}/memberships`, 'عضویت‌ها', UserPlus],
+  [`/buildings/${id}/settings`, 'کارت و سررسید', CreditCard],
 ]
 
 /** Top bar + data loading shared by the manager pages. */
-export function ManagerPage({ title, state, children }) {
+export function ManagerPage({ title, home, state, children }) {
   const { buildingId } = useParams()
   useTitle(title)
   return (
     <>
-      <TopBar title={state.data?.building.name || title} subtitle={title} links={managerLinks(buildingId)} />
+      <TopBar title={state.data?.building.name} subtitle="مدیر ساختمان" heading={home ? undefined : title} links={managerLinks(buildingId)} />
       <main className="page"><Load state={state}>{children}</Load></main>
     </>
   )
@@ -45,7 +44,7 @@ export function ManagerDashboard() {
   const saved = () => { close(); state.reload() }
 
   return (
-    <ManagerPage title="داشبورد مدیریت" state={state}>
+    <ManagerPage title="داشبورد مدیریت" home state={state}>
       {(data) => (
         <>
           <JoinCode code={data.building.join_code} />
@@ -243,14 +242,20 @@ function PreviousCosts({ unitId, onChanged }) {
 function UnitSummary({ unit, onClose, onPay, onChanged }) {
   return (
     <Modal title={`واحد ${faText(unit.number)} — ${unit.resident}`} onClose={onClose}>
-      <p className={`h4 fw-bold ${unit.total.debt > 0 ? 'text-danger' : 'text-success'}`}>
-        {unit.total.debt > 0 ? `بدهی: ${toman(unit.total.owed)}` : 'بدهی ندارد'}
-      </p>
-      <PreviousCosts unitId={unit.id} onChanged={onChanged} />
-      <div className="d-grid gap-2">
-        <button type="button" className="btn btn-primary btn-lg" onClick={onPay}>ثبت دریافت پول</button>
-        <a className="btn btn-outline-primary btn-lg" href={`tel:${unit.phone}`}><Phone size={18} /> تماس</a>
-      </div>
+      {unit.is_manager ? (
+        <p className="muted mb-0">واحد خود شماست؛ سهمش پرداخت‌شده حساب می‌شود و بدهی ندارد.</p>
+      ) : (
+        <>
+          <p className={`h4 fw-bold ${unit.total.debt > 0 ? 'text-danger' : 'text-success'}`}>
+            {unit.total.debt > 0 ? `بدهی: ${toman(unit.total.owed)}` : 'بدهی ندارد'}
+          </p>
+          <PreviousCosts unitId={unit.id} onChanged={onChanged} />
+          <div className="d-grid gap-2">
+            <button type="button" className="btn btn-primary btn-lg" onClick={onPay}>ثبت دریافت پول</button>
+            <a className="btn btn-outline-primary btn-lg" href={`tel:${unit.phone}`}><Phone size={18} /> تماس</a>
+          </div>
+        </>
+      )}
     </Modal>
   )
 }
@@ -310,7 +315,7 @@ function PaymentModal({ buildingId, units, unit, onClose, onDone }) {
   })
   // choosing a unit fills in what it owes
   const pick = (id) => setValues((v) => ({ ...v, unit_id: id, amount: owedBy(units.find((u) => String(u.id) === id)) }))
-  const options = [['', 'انتخاب کنید'], ...units.map((u) => [u.id, `واحد ${faText(u.number)} — ${u.resident}`])]
+  const options = [['', 'انتخاب کنید'], ...units.filter((u) => !u.is_manager).map((u) => [u.id, `واحد ${faText(u.number)} — ${u.resident}`])]
   return (
     <Modal title="ثبت دریافت پول" onClose={onClose}>
       <form onSubmit={submit}>

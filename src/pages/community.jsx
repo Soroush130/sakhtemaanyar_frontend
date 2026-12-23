@@ -7,7 +7,7 @@ import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import { managerLinks } from './manager'
-import { residentLinks } from './resident'
+import { residentLinks, unitLabel } from './resident'
 
 const STATUSES = [['pending', 'در انتظار بررسی'], ['in_progress', 'در حال انجام'], ['completed', 'انجام شده'], ['rejected', 'رد شده']]
 const TOPICS = ['آسانسور', 'آب و لوله', 'برق و روشنایی', 'گاز', 'در و آیفون', 'نظافت', 'سایر'].map((t) => [t, t])
@@ -21,11 +21,11 @@ function useScope() {
     : { manager: false, base: `/units/${unitId}`, links: residentLinks(unitId) }
 }
 
-function Frame({ title, state, links, children }) {
+function Frame({ title, state, links, manager, children }) {
   useTitle(title)
   return (
     <>
-      <TopBar title={title} subtitle={state.data?.building?.name} links={links} />
+      <TopBar title={state.data?.building?.name} subtitle={manager ? 'مدیر ساختمان' : unitLabel(state.data?.unit)} heading={title} links={links} narrow />
       <main className="page page-narrow"><Load state={state}>{children}</Load></main>
     </>
   )
@@ -39,7 +39,7 @@ export function MaintenanceList() {
   const [creating, setCreating] = useState(!manager && params.has('new'))
 
   return (
-    <Frame title="درخواست‌های تعمیر" state={state} links={links}>
+    <Frame title="درخواست‌های تعمیر" state={state} links={links} manager={manager}>
       {(data) => (
         <>
           <div className="d-flex gap-2 align-items-start mb-3">
@@ -161,7 +161,7 @@ export function Events() {
   const [editing, setEditing] = useState(null) // an event, or {} for a new one
 
   return (
-    <Frame title="رویدادها و جلسات" state={state} links={links}>
+    <Frame title="رویدادها و جلسات" state={state} links={links} manager={manager}>
       {(data) => (
         <>
           {manager && <button type="button" className="btn btn-primary mb-3" onClick={() => setEditing({})}>رویداد جدید</button>}

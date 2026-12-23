@@ -71,7 +71,7 @@ export default function Report() {
               <tbody>
                 {data.units.map((u, i) => (
                   <tr key={i}>
-                    <td data-label="واحد">{faText(u.number)}{!u.active && ' (غیرفعال)'}</td><td data-label="ساکن">{u.resident}</td>
+                    <td data-label="واحد">{faText(u.number)}{!u.active && ' (غیرفعال)'}</td><td data-label="ساکن">{u.resident}{u.is_manager && ' (مدیر)'}</td>
                     <td data-label="سهم هزینه">{fa(u.charged)}</td><td data-label="پرداخت">{fa(u.paid)}</td>
                     <td data-label="مانده">{u.debt > 0 ? `${fa(u.debt)} بدهکار` : u.debt < 0 ? `${fa(-u.debt)} بستانکار` : 'تسویه'}</td>
                   </tr>

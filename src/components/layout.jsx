@@ -6,65 +6,75 @@ import { useAuth } from '../lib/auth'
 import { fa } from '../lib/format'
 import { Modal, useToast } from './ui'
 
-/** The brick bar of every signed-in page. links: [[to, label, Icon, isPhoneTab]] */
-export function TopBar({ title, subtitle, back, links = [] }) {
+/**
+ * The brick bar of every signed-in page: who and where on the first row, the panel's pages as tabs below it
+ * (a bottom bar on phones). links: [[to, label, Icon, isPhoneTab]]; heading: the page's own name.
+ */
+export function TopBar({ title, subtitle, heading, back, links = [], narrow }) {
   const { logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [unread, setUnread] = useState(0)
-  const [more, setMore] = useState(false)
+  const [menu, setMenu] = useState(null) // 'account' or 'more'
+  const close = () => setMenu(null)
   const signOut = () => logout().then(() => navigate('/login'))
   const tabs = links.filter((l) => l[3])
   const rest = links.filter((l) => !l[3])
+  const Title = heading ? 'strong' : 'h1'
 
   useEffect(() => {
     api('/notifications/unread-count/').then((d) => setUnread(d.count)).catch(() => {})
   }, [location.pathname])
 
   return (
-    <header className="topbar">
-      <div className="page py-3">
-        <div className="d-flex align-items-center gap-2 mb-2">
-          {back && <Link to={back} className="pill" aria-label="بازگشت"><ArrowRight size={16} /></Link>}
-          <div className="flex-grow-1">
-            <h1>{title}</h1>
-            {subtitle && <small>{subtitle}</small>}
+    <>
+      <header className="topbar">
+        <div className="page topbar-row">
+          {back
+            ? <Link to={back} className="topbar-icon" aria-label="بازگشت"><ArrowRight size={20} /></Link>
+            : <Link to="/buildings?all=1" className="topbar-mark" aria-label="ساختمان‌های من" title="ساختمان‌های من"><Building2 size={22} /></Link>}
+          <div className="topbar-id">
+            <Title>{title || '\u00a0'}</Title>
+            <small>{subtitle || '\u00a0'}</small>
           </div>
-          {tabs.length > 0 && (
-            <Link to="/notifications" className="pill bell d-lg-none" aria-label="اعلان‌ها">
-              <Bell size={18} /> {unread > 0 && <span className="badge">{fa(unread)}</span>}
-            </Link>
-          )}
-        </div>
-        <nav className={`topbar-nav${tabs.length ? ' has-tabs' : ''}`}>
-          {links.map(([to, label]) => <NavLink key={to} to={to} end className="pill">{label}</NavLink>)}
-          <NavLink to="/notifications" className="pill">
-            <Bell size={15} /> اعلان‌ها {unread > 0 && <span className="badge">{fa(unread)}</span>}
+          <NavLink to="/notifications" className="topbar-icon" aria-label="اعلان‌ها" title="اعلان‌ها">
+            <Bell size={20} />{unread > 0 && <span className="badge">{fa(unread)}</span>}
           </NavLink>
-          <PushButton />
-          <NavLink to="/profile" className="pill"><User size={15} /> پروفایل</NavLink>
-          <button type="button" className="pill" onClick={signOut}>
-            <LogOut size={15} /> خروج
+          <button type="button" className="topbar-icon" aria-label="حساب من" title="حساب من" onClick={() => setMenu('account')}>
+            <User size={20} />
           </button>
-        </nav>
-      </div>
+        </div>
+        {links.length > 0 && (
+          <nav className="page topbar-tabs d-none d-lg-flex" aria-label="بخش‌ها">
+            {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end><Icon size={17} />{label}</NavLink>)}
+          </nav>
+        )}
+      </header>
+      {heading && <div className={`page page-heading${narrow ? ' page-narrow' : ''}`}><h1>{heading}</h1></div>}
       {tabs.length > 0 && (
         <nav className="tabbar d-lg-none" aria-label="منوی اصلی">
           {tabs.map(([to, label, Icon]) => <NavLink key={to} to={to} end><Icon size={24} />{label}</NavLink>)}
-          <button type="button" onClick={() => setMore(true)}><Menu size={24} />بیشتر</button>
+          {rest.length > 0 && <button type="button" onClick={() => setMenu('more')}><Menu size={24} />بیشتر</button>}
         </nav>
       )}
-      {more && (
-        <Modal title="بیشتر" onClose={() => setMore(false)}>
+      {menu === 'more' && (
+        <Modal title="بیشتر" onClose={close}>
           <div className="menu-list">
-            {rest.map(([to, label, Icon = Building2]) => <Link key={to} to={to} onClick={() => setMore(false)}><Icon size={22} />{label}</Link>)}
-            <Link to="/profile"><User size={22} />پروفایل من</Link>
+            {rest.map(([to, label, Icon]) => <Link key={to} to={to} onClick={close}><Icon size={22} />{label}</Link>)}
+          </div>
+        </Modal>
+      )}
+      {menu === 'account' && (
+        <Modal title="حساب من" onClose={close}>
+          <div className="menu-list">
+            <Link to="/profile" onClick={close}><User size={22} />پروفایل من</Link>
+            <Link to="/buildings?all=1" onClick={close}><Building2 size={22} />ساختمان‌های من</Link>
             <PushButton />
             <button type="button" onClick={signOut}><LogOut size={22} />خروج</button>
           </div>
         </Modal>
       )}
-    </header>
+    </>
   )
 }
 
@@ -100,7 +110,7 @@ function PushButton() {
       toast('فعال‌سازی اعلان انجام نشد.', true)
     }
   }
-  return <button type="button" className="pill" onClick={subscribe}><BellRing size={15} /> فعال‌سازی اعلان</button>
+  return <button type="button" onClick={subscribe}><BellRing size={22} />فعال‌سازی اعلان</button>
 }
 
 /** Shows the changelog once after an admin publishes a new AppVersion. */

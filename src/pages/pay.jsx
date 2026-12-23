@@ -8,7 +8,7 @@ import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { CopyRow, groupCard } from '../components/money'
 import { Field, Load, MoneyField, Submit, useSubmit } from '../components/ui'
-import { residentLinks, stillToPay } from './resident'
+import { residentLinks, stillToPay, unitLabel } from './resident'
 
 export default function Pay() {
   const { unitId } = useParams()
@@ -16,9 +16,13 @@ export default function Pay() {
   useTitle('پرداخت')
   return (
     <>
-      <TopBar title="پرداخت" subtitle={state.data?.building.name} back={`/units/${unitId}`} links={residentLinks(unitId)} />
+      <TopBar title={state.data?.building.name} subtitle={unitLabel(state.data?.unit)} links={residentLinks(unitId)} heading="پرداخت" narrow />
       <main className="page page-narrow">
-        <Load state={state}>{(data) => <PayForm unitId={unitId} data={data} />}</Load>
+        <Load state={state}>
+          {(data) => (data.unit.is_manager
+            ? <p className="card p-3 text-center muted">سهم واحد مدیر پرداخت‌شده حساب می‌شود؛ لازم نیست چیزی ثبت کنید.</p>
+            : <PayForm unitId={unitId} data={data} />)}
+        </Load>
       </main>
     </>
   )

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Building2, CalendarDays, CreditCard, House, Wrench } from 'lucide-react'
+import { CalendarDays, CreditCard, House, Wrench } from 'lucide-react'
 import { date, fa, faText, noon, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
@@ -11,8 +11,9 @@ export const residentLinks = (id) => [
   [`/units/${id}/pay`, 'پرداخت', CreditCard, true],
   [`/units/${id}/maintenance`, 'تعمیرات', Wrench, true],
   [`/units/${id}/events`, 'رویدادها', CalendarDays, true],
-  ['/buildings?all=1', 'ساختمان‌های من', Building2],
 ]
+
+export const unitLabel = (unit) => unit && `واحد ${faText(unit.number)} · طبقه ${faText(unit.floor)}`
 
 /** What is still to be paid: the debt minus what already waits for the manager. */
 export const stillToPay = (data) => Math.max(Math.round(data.total.owed - data.pending), 0)
@@ -26,8 +27,7 @@ export default function ResidentDashboard() {
 
   return (
     <>
-      <TopBar title={state.data?.building.name || 'داشبورد ساکن'} links={residentLinks(unitId)}
-              subtitle={unit && `واحد ${faText(unit.number)} · طبقه ${faText(unit.floor)}`} />
+      <TopBar title={state.data?.building.name || 'داشبورد ساکن'} links={residentLinks(unitId)} subtitle={unitLabel(unit)} narrow />
       <main className="page page-narrow">
         <Load state={state}>
           {(data) => {
@@ -36,20 +36,29 @@ export default function ResidentDashboard() {
             const costs = all ? data.costs : data.costs.slice(0, 5)
             return (
               <div className="d-grid gap-3">
-                <section className="card p-4 text-center">
-                  <span className="muted">{debt > 0 ? 'بدهی شما' : total.credit > 0 ? 'بستانکار هستید' : 'بدهی ندارید'}</span>
-                  <p className={`display-4 fw-bold mb-0 ${debt > 0 ? 'text-danger' : 'text-success'}`}>{fa(debt > 0 ? debt : total.credit)}</p>
-                  <span className="muted">تومان</span>
-                  {pending > 0 && <div className="alert alert-warning mt-3 mb-0">{toman(pending)} ثبت کرده‌اید و منتظر تأیید مدیر است.</div>}
-                  {stillToPay(data) > 0 && due.overdue > 0 && <div className="alert alert-danger mt-3 mb-0">مهلت {toman(due.overdue)} گذشته است.</div>}
-                  {stillToPay(data) > 0 && due.next && (
-                    <div className="alert alert-warning mt-3 mb-0">{toman(due.next.amount)} را تا {date(noon(due.next.date))} بپردازید.</div>
-                  )}
-                  {stillToPay(data) > 0 && <Link to={`/units/${unitId}/pay`} className="btn btn-primary btn-lg mt-3"><CreditCard size={22} /> پرداخت می‌کنم</Link>}
-                </section>
+                {data.unit.is_manager ? (
+                  <section className="card p-4 text-center">
+                    <span className="muted">سهم واحد شما از هزینه‌ها</span>
+                    <p className="display-4 fw-bold mb-0">{fa(total.expense)}</p>
+                    <span className="muted">تومان</span>
+                    <p className="muted small mt-3 mb-0">شما مدیر ساختمان هستید؛ سهم‌تان پرداخت‌شده حساب می‌شود و بدهی ندارید.</p>
+                  </section>
+                ) : (
+                  <section className="card p-4 text-center">
+                    <span className="muted">{debt > 0 ? 'بدهی شما' : total.credit > 0 ? 'بستانکار هستید' : 'بدهی ندارید'}</span>
+                    <p className={`display-4 fw-bold mb-0 ${debt > 0 ? 'text-danger' : 'text-success'}`}>{fa(debt > 0 ? debt : total.credit)}</p>
+                    <span className="muted">تومان</span>
+                    {pending > 0 && <div className="alert alert-warning mt-3 mb-0">{toman(pending)} ثبت کرده‌اید و منتظر تأیید مدیر است.</div>}
+                    {stillToPay(data) > 0 && due.overdue > 0 && <div className="alert alert-danger mt-3 mb-0">مهلت {toman(due.overdue)} گذشته است.</div>}
+                    {stillToPay(data) > 0 && due.next && (
+                      <div className="alert alert-warning mt-3 mb-0">{toman(due.next.amount)} را تا {date(noon(due.next.date))} بپردازید.</div>
+                    )}
+                    {stillToPay(data) > 0 && <Link to={`/units/${unitId}/pay`} className="btn btn-primary btn-lg mt-3"><CreditCard size={22} /> پرداخت می‌کنم</Link>}
+                  </section>
+                )}
                 <Link to={`/units/${unitId}/maintenance?new=1`} className="btn btn-outline-primary btn-lg"><Wrench size={20} /> چیزی خراب شده؟ خبر بدهید</Link>
 
-                <section className="card p-3">
+                {!data.unit.is_manager && <section className="card p-3">
                   <h2 className="h6 fw-bold">پرداخت‌های من</h2>
                   {data.payments.length === 0 && <p className="muted mb-0">هنوز پرداختی ثبت نکرده‌اید.</p>}
                   {data.payments.map((p, i) => (
@@ -73,7 +82,7 @@ export default function ResidentDashboard() {
                       )}
                     </div>
                   ))}
-                </section>
+                </section>}
 
                 <section className="card p-3">
                   <h2 className="h6 fw-bold">هزینه‌های ساختمان</h2>
