@@ -275,3 +275,16 @@ button.sy-win { border: 0; }
 .columns-scroll > div { min-width: 2.6rem; }
 .donut { width: 150px; height: 150px; border-radius: 50%; margin: .5rem auto 1rem;
   -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%); mask: radial-gradient(circle, transparent 46%, #000 47%); }
+
+/* ── Costs a resident can open, and attached files ── */
+.cost-line { display: flex; justify-content: space-between; gap: .5rem; width: 100%; padding: .5rem 0; border: 0; border-top: 1px solid #e8d9c8; background: none; color: inherit; text-align: start; }
+.cost-more { display: inline-flex; align-items: center; gap: .25rem; color: var(--sy-brick); font-size: .8rem; font-weight: 600; }
+.attachment { border: 1px solid #e0cdb9; border-radius: 12px; overflow: hidden; margin: 0 0 .75rem; background: #fffdf9; }
+.attachment-view { max-height: 55vh; overflow: auto; -webkit-overflow-scrolling: touch; background: #eadbca; }
+.attachment-view button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.attachment-view button.big { width: 250%; cursor: zoom-out; }
+.attachment-view img { display: block; width: 100%; height: auto; }
+.attachment figcaption { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .75rem; }
+.attachment-name { min-width: 0; overflow-wrap: anywhere; font-size: .85rem; }
+.attachment figcaption .btn { flex: none; }
+

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CalendarDays, CreditCard, House, Wrench } from 'lucide-react'
+import { CalendarDays, CreditCard, House, Paperclip, Wrench } from 'lucide-react'
 import { date, fa, faText, noon, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
-import { Badge, Load } from '../components/ui'
+import { Attachments, Badge, Load, Modal } from '../components/ui'
 
 export const residentLinks = (id) => [
   [`/units/${id}`, 'خانه', House, true],
@@ -24,6 +24,7 @@ export default function ResidentDashboard() {
   useTitle('داشبورد ساکن')
   const unit = state.data?.unit
   const [all, setAll] = useState(false)
+  const [open, setOpen] = useState(null) // the cost being looked at
 
   return (
     <>
@@ -88,18 +89,35 @@ export default function ResidentDashboard() {
                   <h2 className="h6 fw-bold">هزینه‌های ساختمان</h2>
                   {data.costs.length === 0 && <p className="muted mb-0">هنوز هزینه‌ای ثبت نشده است.</p>}
                   {costs.map((c) => (
-                    <div key={c.id} className="d-flex justify-content-between gap-2 border-top py-2">
-                      <span>{c.title}<span className="small muted d-block">{date(c.created_at)}{c.due_date && ` · مهلت: ${date(noon(c.due_date))}`}</span></span>
+                    <button type="button" key={c.id} className="cost-line" onClick={() => setOpen(c)}>
+                      <span>
+                        {c.title}
+                        <span className="small muted d-block">{date(c.created_at)}{c.due_date && ` · مهلت: ${date(noon(c.due_date))}`}</span>
+                        <span className="cost-more">{c.files_count > 0 ? <><Paperclip size={14} /> دیدن فاکتور</> : 'دیدن جزئیات'}</span>
+                      </span>
                       <span className="text-nowrap">{toman(c.amount)}</span>
-                    </div>
+                    </button>
                   ))}
                   {!all && data.costs.length > 5 && <button type="button" className="btn btn-link" onClick={() => setAll(true)}>دیدن بقیه</button>}
                 </section>
+                {open && <CostView cost={open} onClose={() => setOpen(null)} />}
               </div>
             )
           }}
         </Load>
       </main>
     </>
+  )
+}
+
+function CostView({ cost, onClose }) {
+  return (
+    <Modal title={cost.title} onClose={onClose}>
+      <p className="h4 fw-bold mb-1">{toman(cost.amount)}</p>
+      <p className="small muted">{cost.category} · ثبت در {date(cost.created_at)}{cost.due_date && ` · مهلت: ${date(noon(cost.due_date))}`}</p>
+      {cost.description && <p style={{ whiteSpace: 'pre-line' }}>{cost.description}</p>}
+      <Attachments items={cost.attachments} />
+      {!cost.attachments.length && <p className="muted small mb-0">برای این هزینه فاکتوری بارگذاری نشده است.</p>}
+    </Modal>
   )
 }

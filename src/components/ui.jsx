@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { Download, X } from 'lucide-react'
 import { fa, faText, latin } from '../lib/format'
 
 /* ── Toasts ── */
@@ -147,14 +147,35 @@ export function Attachments({ items }) {
   return (
     <div className="mb-3">
       <div className="muted small mb-1">فایل‌های ضمیمه</div>
-      <div className="d-flex flex-wrap gap-2">
-        {items.map((a) => (
-          <a key={a.id} className="btn btn-sm btn-outline-primary" href={a.url} target="_blank" rel="noreferrer">
-            {a.name}
-          </a>
-        ))}
-      </div>
+      {items.map((a) => <Attachment key={a.id} file={a} />)}
     </div>
+  )
+}
+
+/** A picture of the file made by the server (PDF too, so every phone shows it), and the file itself. */
+function Attachment({ file }) {
+  const [state, setState] = useState('loading')
+  const [big, setBig] = useState(false)
+  return (
+    <figure className="attachment">
+      {state === 'failed' ? <p className="muted small text-center p-3 mb-0">پیش‌نمایش این فایل ساخته نشد؛ آن را دانلود کنید.</p> : (
+        <>
+          {state === 'loading' && <p className="muted small text-center p-3 mb-0">در حال آماده کردن پیش‌نمایش…</p>}
+          <div className="attachment-view">
+            <button type="button" className={big ? 'big' : ''} onClick={() => setBig(!big)} aria-label={big ? 'کوچک کردن' : 'بزرگ کردن'}>
+              <img src={`${file.url}preview/`} alt={`پیش‌نمایش ${file.name}`} onLoad={() => setState('ready')} onError={() => setState('failed')} />
+            </button>
+          </div>
+        </>
+      )}
+      <figcaption>
+        <span className="attachment-name">
+          <bdi>{file.name}</bdi>
+          {state === 'ready' && <small className="muted d-block">برای بزرگ‌نمایی بزنید{/\.pdf$/i.test(file.name) && ' (تا ۵ صفحه)'}</small>}
+        </span>
+        <a className="btn btn-sm btn-primary" href={`${file.url}?download=1`} download={file.name}><Download size={16} /> دانلود</a>
+      </figcaption>
+    </figure>
   )
 }
 
