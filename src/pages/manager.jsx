@@ -1,17 +1,21 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BarChart3, Building2, CalendarDays, Copy, DoorOpen, House, Phone, UserPlus, Wallet, Wrench } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, fa, faText, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
-import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { RejectModal } from '../components/money'
+import { CostDetail, CostModal, CostRow } from './costs'
+import { Attachments, Badge, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 
 export const managerLinks = (id) => [
   [`/buildings/${id}/manage`, 'خانه', House, true],
   [`/buildings/${id}/units`, 'واحدها', DoorOpen, true],
   [`/buildings/${id}/payments`, 'پرداخت‌ها', Wallet, true],
   [`/buildings/${id}/maintenance`, 'تعمیرات', Wrench, true],
+  [`/buildings/${id}/costs`, 'هزینه‌ها', Receipt],
+  [`/buildings/${id}/settings`, 'کارت و سررسید', CreditCard],
   [`/buildings/${id}/memberships`, 'درخواست‌های عضویت', UserPlus],
   [`/buildings/${id}/report`, 'گزارش مالی', BarChart3],
   [`/buildings/${id}/events`, 'رویدادها', CalendarDays],
@@ -30,7 +34,6 @@ export function ManagerPage({ title, state, children }) {
   )
 }
 
-const CATEGORIES = ['آب', 'برق', 'گاز', 'نظافت', 'آسانسور', 'تعمیرات', 'سایر'].map((c) => [c, c])
 const STATUSES = [['pending', 'در انتظار تایید'], ['approved', 'تایید شده'], ['rejected', 'رد شده']]
 
 /* ── Dashboard ── */
@@ -46,6 +49,11 @@ export function ManagerDashboard() {
       {(data) => (
         <>
           <JoinCode code={data.building.join_code} />
+          {!data.has_card && (
+            <Link to={`/buildings/${buildingId}/settings`} className="alert alert-warning d-block">
+              شماره کارت ساختمان را ثبت کنید تا ساکنین بتوانند پرداخت کنند.
+            </Link>
+          )}
           <div className="actions mb-3">
             <button type="button" className="btn btn-primary btn-lg" onClick={() => setModal({ kind: 'cost' })}>ثبت هزینه</button>
             <button type="button" className="btn btn-outline-primary btn-lg" onClick={() => setModal({ kind: 'payment' })}>ثبت دریافت پول</button>
@@ -56,24 +64,13 @@ export function ManagerDashboard() {
           <Invite code={data.building.join_code} name={data.building.name} />
           <Stats data={data} />
 
-          <section className="card p-3 mb-3">
-            <h2 className="h6 fw-bold">هزینه‌های ساختمان</h2>
-            {data.costs.length === 0 ? <p className="muted mb-0">هنوز هزینه‌ای ثبت نشده است.</p> : (
-              <div className="table-responsive">
-                <table className="table table-hover stack">
-                  <thead><tr><th>عنوان</th><th>مبلغ</th><th>تاریخ</th><th>فایل‌ها</th></tr></thead>
-                  <tbody>
-                    {data.costs.map((c) => (
-                      <tr key={c.id} className="clickable" onClick={() => setModal({ kind: 'costDetail', id: c.id })}>
-                        <td data-label="عنوان"><button type="button" className="btn btn-link p-0">{c.title}</button></td>
-                        <td data-label="مبلغ">{toman(c.amount)}</td><td data-label="تاریخ">{date(c.created_at)}</td>
-                        <td data-label="فایل‌ها">{c.files_count ? fa(c.files_count) : '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          <section className="mb-3">
+            <div className="d-flex justify-content-between align-items-center">
+              <h2 className="h6 fw-bold">آخرین هزینه‌ها</h2>
+              <Link to={`/buildings/${buildingId}/costs`} className="small">همه هزینه‌ها</Link>
+            </div>
+            {data.costs.length === 0 && <Empty>هنوز هزینه‌ای ثبت نشده است.</Empty>}
+            {data.costs.map((c) => <CostRow key={c.id} cost={c} onOpen={() => setModal({ kind: 'costDetail', id: c.id })} />)}
           </section>
 
           <section className="card p-3">
@@ -85,7 +82,7 @@ export function ManagerDashboard() {
           {modal?.kind === 'cost' && <CostModal buildingId={buildingId} onClose={close} onDone={saved} />}
           {modal?.kind === 'payment' && <PaymentModal buildingId={buildingId} units={data.units} unit={modal.unit} onClose={close} onDone={saved} />}
           {modal?.kind === 'unit' && <UnitSummary unit={data.units.find((u) => u.id === modal.unit.id) || modal.unit} onChanged={state.reload} onClose={close} onPay={() => setModal({ kind: 'payment', unit: modal.unit })} />}
-          {modal?.kind === 'costDetail' && <CostDetail id={modal.id} onClose={close} />}
+          {modal?.kind === 'costDetail' && <CostDetail id={modal.id} onClose={close} onDone={saved} />}
         </>
       )}
     </ManagerPage>
@@ -96,11 +93,16 @@ export function ManagerDashboard() {
 function Waiting({ data, buildingId, reload }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
-  const answer = async (url, status) => {
-    if (status === 'rejected' && !window.confirm('رد شود؟')) return
+  const [refusing, setRefusing] = useState(null) // the payment being rejected
+  const answer = async (url, status, reason) => {
+    if (status === 'rejected' && !reason) {
+      if (url.startsWith('/payments/')) return setRefusing(url)
+      if (!window.confirm('رد شود؟')) return
+    }
     setBusy(true)
     try {
-      await api(url, { method: 'PATCH', body: { status } })
+      await api(url, { method: 'PATCH', body: { status, reason } })
+      setRefusing(null)
       toast(status === 'approved' ? 'تأیید شد.' : 'رد شد.')
       reload()
     } catch (e) {
@@ -140,6 +142,7 @@ function Waiting({ data, buildingId, reload }) {
       {data.open_requests > 0 && (
         <Link to={`/buildings/${buildingId}/maintenance`} className="border-top pt-2 fw-bold d-block">{fa(data.open_requests)} درخواست تعمیر باز است</Link>
       )}
+      {refusing && <RejectModal onClose={() => setRefusing(null)} onSend={(reason) => answer(refusing, 'rejected', reason)} />}
     </section>
   )
 }
@@ -253,22 +256,18 @@ function UnitSummary({ unit, onClose, onPay, onChanged }) {
 }
 
 function Stats({ data }) {
-  const { month, total, month_name: name } = data
+  const { total } = data
   const cards = [
-    ['مجموع هزینه', toman(month.expense), toman(total.expense)],
-    ['مجموع دریافتی', toman(month.received), toman(total.received)],
-    ['موجودی صندوق', <bdi dir="ltr">{fa(month.balance)}</bdi>, <bdi dir="ltr">{fa(total.balance)}</bdi>],
-    ['واحدهای بدهکار', `${fa(month.debtors)} واحد`, `${fa(total.debtors)} واحد`],
+    ['مجموع هزینه', toman(total.expense)],
+    ['مجموع دریافتی', toman(total.received)],
+    ['موجودی صندوق', <bdi dir="ltr">{fa(total.balance)}</bdi>],
+    ['واحدهای بدهکار', `${fa(total.debtors)} واحد`],
   ]
   return (
     <div className="row g-2 mb-3">
-      {cards.map(([label, value, all]) => (
+      {cards.map(([label, value]) => (
         <div className="col-6 col-lg-3" key={label}>
-          <div className="card p-3 h-100 stat">
-            <span className="small muted">{label} · {faText(name)}</span>
-            <b>{value}</b>
-            <p className="sy-total">از ابتدا: <strong>{all}</strong></p>
-          </div>
+          <div className="card p-3 h-100 stat"><span className="small muted">{label}</span><b>{value}</b></div>
         </div>
       ))}
     </div>
@@ -277,57 +276,23 @@ function Stats({ data }) {
 
 /** One window per unit; lit means no debt. */
 function Facade({ units, onPick }) {
-  const [period, setPeriod] = useState('total')
   const describe = (u) => [
     `واحد ${faText(u.number)}${u.is_active ? '' : ' (غیرفعال)'} — ${u.resident}`,
-    `این ماه: ${u.month.debt > 0 ? `بدهکار ${fa(u.month.owed)}` : 'بدون بدهی'}`,
-    `از ابتدا: ${u.total.debt > 0 ? `بدهکار ${fa(u.total.owed)}` : 'بدون بدهی'}`,
+    u.total.debt > 0 ? `بدهکار ${fa(u.total.owed)}` : 'بدون بدهی',
   ].join('\n')
   return (
     <section className="sy-facade" aria-label="وضعیت شارژ واحدها">
       <div className="sy-facade-head">
         <h2>چراغ واحدها</h2>
-        <div className="sy-switch" role="group" aria-label="بازه محاسبه">
-          {[['month', 'این ماه'], ['total', 'از ابتدا']].map(([key, label]) => (
-            <button type="button" key={key} aria-pressed={period === key} onClick={() => setPeriod(key)}>{label}</button>
-          ))}
-        </div>
         <span>چراغ روشن یعنی بدهی ندارد؛ روی هر واحد بزنید</span>
       </div>
       <div className="sy-windows">
         {units.map((u) => (
           <button type="button" key={u.id} title={describe(u)} aria-label={describe(u)} onClick={() => onPick(u)}
-                  className={`sy-win${!u.is_active ? ' is-off' : u[period].debt <= 0 ? ' is-lit' : ''}`}>{faText(u.number)}</button>
+                  className={`sy-win${!u.is_active ? ' is-off' : u.total.debt <= 0 ? ' is-lit' : ''}`}>{faText(u.number)}</button>
         ))}
       </div>
     </section>
-  )
-}
-
-function CostModal({ buildingId, onClose, onDone }) {
-  const toast = useToast()
-  const [values, bind] = useFields({ title: '', amount: '', category: '', description: '' })
-  const [files, setFiles] = useState([])
-  const { submit, busy } = useSubmit(async () => {
-    if (!values.category) throw new Error('نوع هزینه را انتخاب کنید.')
-    if (!Number(values.amount)) throw new Error('مبلغ را وارد کنید.')
-    await api(`/buildings/${buildingId}/costs/`, { method: 'POST', body: formData(values, files) })
-    toast('هزینه ثبت شد و بین واحدها تقسیم شد.')
-    onDone()
-  })
-  return (
-    <Modal title="ثبت هزینه" onClose={onClose}>
-      <form onSubmit={submit}>
-        <Chips label="برای چه چیزی؟" options={CATEGORIES} {...bind('category')} />
-        <MoneyField label="چقدر؟" {...bind('amount')} />
-        <More label="عنوان، توضیح یا عکس فاکتور">
-          <Field label="عنوان" placeholder="مثلاً تعمیر پمپ آب" {...bind('title')} />
-          <Field label="توضیح" textarea {...bind('description')} />
-          <FilePicker label="فاکتور" files={files} onChange={setFiles} />
-        </More>
-        <Submit busy={busy} className="btn btn-primary btn-lg w-100">ثبت هزینه</Submit>
-      </form>
-    </Modal>
   )
 }
 
@@ -361,33 +326,15 @@ function PaymentModal({ buildingId, units, unit, onClose, onDone }) {
   )
 }
 
-function CostDetail({ id, onClose }) {
-  const state = useApi(`/costs/${id}/`)
-  return (
-    <Modal title="جزئیات هزینه" onClose={onClose}>
-      <Load state={state}>
-        {(c) => (
-          <>
-            <h3 className="h6 fw-bold">{c.title}</h3>
-            <p>{toman(c.amount)} · {c.category} · {date(c.created_at)}</p>
-            <p style={{ whiteSpace: 'pre-line' }}>{c.description || 'بدون توضیح'}</p>
-            <Attachments items={c.attachments} />
-          </>
-        )}
-      </Load>
-    </Modal>
-  )
-}
-
 /** Two clear buttons while something waits; afterwards only an undo. */
-function Answer({ status, onChange }) {
+function Answer({ status, onChange, onReject }) {
   if (status !== 'pending') {
     return <button type="button" className="btn btn-link btn-sm p-0" onClick={() => onChange('pending')}>برگرداندن</button>
   }
   return (
     <span className="d-inline-flex gap-2">
       <button type="button" className="btn btn-sm btn-success" onClick={() => onChange('approved')}>تأیید</button>
-      <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => window.confirm('رد شود؟') && onChange('rejected')}>رد</button>
+      <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => (onReject ? onReject() : window.confirm('رد شود؟') && onChange('rejected'))}>رد</button>
     </span>
   )
 }
@@ -396,10 +343,12 @@ function Answer({ status, onChange }) {
 export function PaymentsTable({ payments, onChanged }) {
   const toast = useToast()
   const [open, setOpen] = useState(null)
-  const change = async (id, status) => {
+  const [refusing, setRefusing] = useState(null)
+  const change = async (id, status, reason) => {
     try {
-      await api(`/payments/${id}/`, { method: 'PATCH', body: { status } })
+      await api(`/payments/${id}/`, { method: 'PATCH', body: { status, reason } })
       toast('وضعیت پرداخت تغییر کرد.')
+      setRefusing(null)
       onChanged()
     } catch (e) {
       toast(e.message, true)
@@ -415,7 +364,7 @@ export function PaymentsTable({ payments, onChanged }) {
               <tr key={p.id}>
                 <td data-label="واحد">{faText(p.unit_number)}</td><td data-label="ساکن">{p.resident}</td><td data-label="مبلغ">{toman(p.amount)}</td><td data-label="تاریخ">{date(p.created_at)}</td>
                 <td data-label="وضعیت"><Badge code={p.status}>{p.status_label}</Badge></td>
-                <td data-label="پاسخ شما"><Answer status={p.status} onChange={(status) => change(p.id, status)} /></td>
+                <td data-label="پاسخ شما"><Answer status={p.status} onChange={(status) => change(p.id, status)} onReject={() => setRefusing(p.id)} /></td>
                 <td><button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setOpen(p.id)}>جزئیات</button></td>
               </tr>
             ))}
@@ -423,6 +372,7 @@ export function PaymentsTable({ payments, onChanged }) {
         </table>
       </div>
       {open && <PaymentDetail id={open} onClose={() => setOpen(null)} />}
+      {refusing && <RejectModal onClose={() => setRefusing(null)} onSend={(reason) => change(refusing, 'rejected', reason)} />}
     </>
   )
 }
@@ -437,6 +387,7 @@ function PaymentDetail({ id, onClose }) {
             <p>واحد {faText(p.unit_number)} · {p.resident}</p>
             <p>{toman(p.amount)} · {date(p.created_at)} · <Badge code={p.status}>{p.status_label}</Badge></p>
             <p style={{ whiteSpace: 'pre-line' }}>{p.description || 'بدون توضیح'}</p>
+            {p.reject_reason && <p className="text-danger">دلیل رد: {p.reject_reason}</p>}
             <Attachments items={p.attachments} />
           </>
         )}

@@ -243,3 +243,18 @@ button.sy-win { border: 0; }
 .join-value { font-size: 1.7rem; font-weight: 800; letter-spacing: .2em; }
 .join-code input { text-align: center; font-size: 1.6rem; letter-spacing: .3em; text-transform: uppercase; }
 .alert-success { --bs-alert-bg: var(--sy-ok-soft); --bs-alert-color: var(--sy-ok-deep); --bs-alert-border-color: #c9d1b4; }
+
+/* ── Paying ── */
+.copy-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem 0; border-top: 1px solid #e8d9c8; }
+.copy-value { font-size: clamp(1rem, 4.6vw, 1.4rem); font-weight: 800; }
+.pay-step { display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; font-weight: 800; }
+.pay-step b { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--sy-brick); color: var(--sy-paper); }
+.cost-row { border: 1px solid #e8d9c8; color: inherit; display: block; }
+.alert-danger { --bs-alert-bg: var(--sy-bad-soft); --bs-alert-color: var(--sy-bad-deep); --bs-alert-border-color: #e3bcbc; }
+.settings { max-width: 620px; margin: 0 auto; }
+
+/* ── Report charts ── */
+.columns-scroll { overflow-x: auto; }
+.columns-scroll > div { min-width: 2.6rem; }
+.donut { width: 150px; height: 150px; border-radius: 50%; margin: .5rem auto 1rem;
+  -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%); mask: radial-gradient(circle, transparent 46%, #000 47%); }
