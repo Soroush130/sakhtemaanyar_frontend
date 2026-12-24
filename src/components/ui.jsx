@@ -193,8 +193,8 @@ export function Chips({ label, options, value, onChange }) {
 }
 
 /** Optional fields stay out of the way until asked for. */
-export const More = ({ label, children }) => (
-  <details className="more mb-3"><summary>{label}</summary>{children}</details>
+export const More = ({ label, open, children }) => (
+  <details className="more mb-3" open={open}><summary>{label}</summary>{children}</details>
 )
 
 /** Controlled values for a small form: const [values, bind] = useFields({...}) */

@@ -86,7 +86,7 @@ export function ManagerDashboard() {
           {modal?.kind === 'cost' && <CostModal buildingId={buildingId} onClose={close} onDone={saved} />}
           {modal?.kind === 'payment' && <PaymentModal buildingId={buildingId} units={data.units} unit={modal.unit} onClose={close} onDone={saved} />}
           {modal?.kind === 'unit' && <UnitSummary code={data.building.join_code} unit={data.units.find((u) => u.id === modal.unit.id) || modal.unit} onChanged={state.reload} onClose={close} onPay={() => setModal({ kind: 'payment', unit: modal.unit })} />}
-          {modal?.kind === 'costDetail' && <CostDetail id={modal.id} onClose={close} onDone={saved} />}
+          {modal?.kind === 'costDetail' && <CostDetail id={modal.id} buildingId={buildingId} onClose={close} onDone={saved} />}
         </>
       )}
     </ManagerPage>
@@ -527,6 +527,7 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
   const toast = useToast()
   const confirm = useConfirm()
   const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share),
+    residents: String(unit.residents), area: unit.area ? String(unit.area) : '',
     old: unit.opening ? String(Math.round(Math.abs(unit.opening))) : '', oldKind: unit.opening < 0 ? 'credit' : 'debt',
     ...(!unit.linked && { name: unit.name, phone: unit.phone }) })
   const { submit, busy, errors } = useSubmit(async () => {
@@ -553,6 +554,10 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
         <Field label="شماره واحد" numeric required {...bind('number')} error={errors.number} />
         <Field label="طبقه" numeric required {...bind('floor')} error={errors.floor} />
         <Field label="ضریب سهم" numeric required hint="عدد صحیح، حداقل ۱. تغییر آن فقط روی هزینه‌های بعدی اثر دارد." {...bind('share')} error={errors.share} />
+        <div className="row g-2">
+          <div className="col-6"><Field label="تعداد نفرات" numeric {...bind('residents')} error={errors.residents} /></div>
+          <div className="col-6"><Field label="متراژ (اختیاری)" numeric {...bind('area')} error={errors.area} /></div>
+        </div>
         {!unit.is_manager && (
           <More label="بدهی یا طلب از قبل">
             <p className="small muted">اگر حساب این واحد از دفتر یا اکسل قبلی مانده دارد، اینجا بنویسید.</p>

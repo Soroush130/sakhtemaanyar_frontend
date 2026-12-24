@@ -27,7 +27,7 @@ export default function Costs() {
           {data.costs.map((c) => <CostRow key={c.id} cost={c} onOpen={() => setOpen(c.id)} />)}
           <Pager page={data.page} pages={data.pages} onPage={setPage} />
           {adding && <CostModal buildingId={buildingId} onClose={() => setAdding(false)} onDone={() => { setAdding(false); state.reload() }} />}
-          {open && <CostDetail id={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); state.reload() }} />}
+          {open && <CostDetail id={open} buildingId={buildingId} onClose={() => setOpen(null)} onDone={() => { setOpen(null); state.reload() }} />}
         </>
       )}
     </ManagerPage>
@@ -47,9 +47,40 @@ export function CostRow({ cost, onOpen }) {
   )
 }
 
+const METHODS = [['share', 'ضریب سهم'], ['equal', 'مساوی'], ['residents', 'تعداد نفرات'], ['area', 'متراژ']]
+
+/** How a cost is divided and, when not everyone pays it, between which units. `only` is "" or "3,5". */
+function SplitFields({ buildingId, method, only, open: opened, error }) {
+  const state = useApi(`/buildings/${buildingId}/units/`)
+  const units = (state.data?.units || []).filter((u) => u.is_active)
+  const picked = only.value ? only.value.split(',').map(Number) : null
+  const toggle = (id) => {
+    const next = (picked || units.map((u) => u.id)).filter((x) => x !== id)
+    if (picked && !picked.includes(id)) next.push(id)
+    // everyone ticked again is the same as no choice, and then new arrivals are not left out by mistake
+    only.onChange(next.length === units.length ? '' : next.length ? next.join(',') : '0')
+  }
+  return (
+    <More label="تقسیم بین واحدها" open={opened}>
+      <Chips label="بر اساس" options={METHODS} value={method.value} onChange={method.onChange} />
+      {error && <p className="small text-danger">{error}</p>}
+      <span className="form-label d-block">چه واحدهایی بدهند؟</span>
+      <div className="chips mb-1" role="group" aria-label="واحدها">
+        {units.map((u) => (
+          <button type="button" key={u.id} aria-pressed={!picked || picked.includes(u.id)} title={u.resident} onClick={() => toggle(u.id)}>
+            {faText(u.number)}
+          </button>
+        ))}
+      </div>
+      <p className="small muted mb-0">{picked ? 'فقط واحدهای روشن این هزینه را می‌دهند.' : 'همه‌ی واحدها. برای کنار گذاشتن یک واحد، رویش بزنید.'}</p>
+      {method.value === 'residents' && <p className="small muted mb-0">تعداد نفرات هر واحد را در «واحدها» بنویسید. واحد با ۰ نفر چیزی نمی‌دهد.</p>}
+    </More>
+  )
+}
+
 export function CostModal({ buildingId, onClose, onDone }) {
   const toast = useToast()
-  const [values, bind] = useFields({ title: '', amount: '', category: '', description: '', due_date: '' })
+  const [values, bind] = useFields({ title: '', amount: '', category: '', description: '', due_date: '', split_by: 'share', only: '' })
   const [files, setFiles] = useState([])
   const { submit, busy, errors } = useSubmit(async () => {
     if (!values.category) throw new Error('نوع هزینه را انتخاب کنید.')
@@ -64,6 +95,7 @@ export function CostModal({ buildingId, onClose, onDone }) {
         <Chips label="برای چه چیزی؟" options={CATEGORIES} {...bind('category')} />
         <MoneyField label="چقدر؟" {...bind('amount')} />
         <DeadlineField {...bind('due_date')} error={errors.due_date} />
+        <SplitFields buildingId={buildingId} method={bind('split_by')} only={bind('only')} error={errors.split_by} />
         <More label="عنوان، توضیح یا عکس فاکتور">
           <Field label="عنوان" placeholder="مثلاً تعمیر پمپ آب" {...bind('title')} />
           <Field label="توضیح" textarea {...bind('description')} />
@@ -75,11 +107,11 @@ export function CostModal({ buildingId, onClose, onDone }) {
   )
 }
 
-export function CostDetail({ id, onClose, onDone }) {
+export function CostDetail({ id, buildingId, onClose, onDone }) {
   const state = useApi(`/costs/${id}/`)
   return (
     <Modal title="ویرایش هزینه" onClose={onClose}>
-      <Load state={state}>{(cost) => <CostForm cost={cost} onDone={onDone} />}</Load>
+      <Load state={state}>{(cost) => <CostForm cost={cost} buildingId={buildingId} onDone={onDone} />}</Load>
     </Modal>
   )
 }
@@ -87,13 +119,14 @@ export function CostDetail({ id, onClose, onDone }) {
 const jalaliText = (day) => { const j = jalali(noon(day)); return `${j.year}/${j.month}/${j.day}` }
 
 /** Everything about a recorded cost can be corrected, its invoices included. */
-function CostForm({ cost, onDone }) {
+function CostForm({ cost, buildingId, onDone }) {
   const toast = useToast()
   // a title made up from the category follows the category when that changes
   const automatic = cost.category === 'سایر' ? 'هزینه ساختمان' : `هزینه ${cost.category}`
   const [values, bind] = useFields({
     category: cost.category, title: cost.title === automatic ? '' : cost.title, amount: String(Math.round(cost.amount)),
     description: cost.description || '', due_date: cost.due_date ? jalaliText(cost.due_date) : '',
+    split_by: cost.split_by, only: cost.limited ? cost.unit_ids.join(',') : '',
   })
   const [removed, setRemoved] = useState([])
   const [files, setFiles] = useState([])
@@ -119,6 +152,8 @@ function CostForm({ cost, onDone }) {
         <Field label="عنوان" placeholder={values.category === 'سایر' ? 'هزینه ساختمان' : `هزینه ${values.category}`} {...bind('title')} />
         <Field label="توضیح" textarea {...bind('description')} />
         <DeadlineField {...bind('due_date')} current={cost.due_date} error={errors.due_date} />
+        <SplitFields buildingId={buildingId} method={bind('split_by')} only={bind('only')} error={errors.split_by}
+                     open={cost.limited || cost.split_by !== 'share'} />
         {cost.attachments.map((a) => (
           <div key={a.id} className="mb-2">
             {removed.includes(a.id)
@@ -153,7 +188,7 @@ function Resplit({ costId, onDone }) {
   if (!plan) {
     return (
       <button type="button" className="btn btn-outline-primary w-100 mt-2" disabled={show.busy} onClick={show.submit}>
-        تقسیم دوباره بین واحدهای فعلی
+        محاسبه‌ی دوباره‌ی سهم‌ها با وضعیت فعلی
       </button>
     )
   }
