@@ -28,7 +28,7 @@ export function ManagerPage({ title, home, state, children }) {
   useTitle(title)
   return (
     <>
-      <TopBar title={state.data?.building.name} subtitle="مدیر ساختمان" heading={home ? undefined : title} links={managerLinks(buildingId)} />
+      <TopBar title={state.data?.building.name} subtitle="مدیریت ساختمان" heading={home ? undefined : title} links={managerLinks(buildingId)} />
       <main className="page"><Load state={state}>{children}</Load></main>
     </>
   )
@@ -253,7 +253,7 @@ function PreviousCosts({ unitId, onChanged }) {
 function UnitSummary({ unit, code, onClose, onPay, onChanged }) {
   return (
     <Modal title={`واحد ${faText(unit.number)} — ${unit.resident}`} onClose={onClose}>
-      {unit.is_manager ? (
+      {unit.is_manager && !(unit.total.debt > 0) ? (
         <p className="muted mb-0">واحد خود شماست؛ سهمش پرداخت‌شده حساب می‌شود و بدهی ندارد.</p>
       ) : (
         <>
@@ -334,7 +334,7 @@ function PaymentModal({ buildingId, units, unit, onClose, onDone }) {
   // choosing a unit or a person fills in what they owe
   const pick = (id) => { setOwner(false); setValues((v) => ({ ...v, unit_id: id, amount: owedBy(units.find((u) => String(u.id) === id), false) })) }
   const pickOwner = (next) => { setOwner(next === 'owner'); setValues((v) => ({ ...v, amount: owedBy(picked, next === 'owner') })) }
-  const options = [['', 'انتخاب کنید'], ...units.filter((u) => !u.is_manager).map((u) => [u.id, `واحد ${faText(u.number)} — ${u.resident}`])]
+  const options = [['', 'انتخاب کنید'], ...units.filter((u) => !u.is_manager || u.total.debt > 0).map((u) => [u.id, `واحد ${faText(u.number)} — ${u.resident}`])]
   return (
     <Modal title="ثبت دریافت پول" onClose={onClose}>
       <form onSubmit={submit}>

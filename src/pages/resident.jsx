@@ -38,7 +38,7 @@ export default function ResidentDashboard() {
             return (
               <div className="d-grid gap-3">
                 {data.role === 'owner' && <p className="alert alert-info mb-0">حساب مالک: فقط هزینه‌هایی که «با مالک» است. شارژ جاری پای ساکن است.</p>}
-                {data.unit.is_manager ? (
+                {data.unit.is_manager && !(debt > 0) ? (
                   <section className="card p-4 text-center">
                     <span className="muted">سهم واحد شما از هزینه‌ها</span>
                     <p className="display-4 fw-bold mb-0">{fa(total.expense)}</p>
@@ -60,7 +60,7 @@ export default function ResidentDashboard() {
                 )}
                 <Link to={`/units/${unitId}/maintenance?new=1`} className="btn btn-outline-primary btn-lg"><Wrench size={20} /> چیزی خراب شده؟ خبر بدهید</Link>
 
-                {!data.unit.is_manager && <section className="card p-3">
+                {(!data.unit.is_manager || data.payments.length > 0 || debt > 0) && <section className="card p-3">
                   <h2 className="h6 fw-bold">پرداخت‌های من</h2>
                   {data.payments.length === 0 && <p className="muted mb-0">هنوز پرداختی ثبت نکرده‌اید.</p>}
                   {data.payments.map((p, i) => (

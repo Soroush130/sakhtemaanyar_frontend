@@ -51,7 +51,7 @@ export default function SelectBuilding() {
               )}
               <div className="row g-3 mb-3">
                 {data.buildings.map((b) => (
-                  <div className="col-sm-6" key={b.unit_id || b.id}>
+                  <div className="col-sm-6" key={`${b.role}-${b.unit_id || b.id}`}>
                     <Link to={homeOf(b)} className="card p-3 h-100 text-decoration-none">
                       <div className="d-flex justify-content-between">
                         <h2 className="h5 fw-bold mb-1">{b.name}</h2>

@@ -6,6 +6,7 @@ import { date, latin, noon } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { DayStepper, MonthDayPicker } from '../components/datepicker'
 import { Field, MoneyField, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import Team from '../components/team'
 import { ManagerPage } from './manager'
 
 export default function Settings() {
@@ -13,7 +14,12 @@ export default function Settings() {
   const state = useApi(`/buildings/${buildingId}/settings/`)
   return (
     <ManagerPage title="کارت و شارژ" state={state}>
-      {(data) => <SettingsForm buildingId={buildingId} data={data} />}
+      {(data) => (
+        <>
+          <SettingsForm buildingId={buildingId} data={data} />
+          <Team buildingId={buildingId} />
+        </>
+      )}
     </ManagerPage>
   )
 }
