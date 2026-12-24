@@ -9,7 +9,7 @@ import { DeadlineField } from '../components/money'
 import { Attachments, Chips, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import { ManagerPage } from './manager'
 
-const CATEGORIES = ['آب', 'برق', 'گاز', 'نظافت', 'آسانسور', 'تعمیرات', 'سایر'].map((c) => [c, c])
+const CATEGORIES = ['آب', 'برق', 'گاز', 'نظافت', 'آسانسور', 'تعمیرات', 'شارژ', 'سایر'].map((c) => [c, c])
 
 export default function Costs() {
   const { buildingId } = useParams()

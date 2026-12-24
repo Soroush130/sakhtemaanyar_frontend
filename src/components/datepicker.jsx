@@ -134,7 +134,7 @@ function Calendar({ chosen, min, max, years, onPick, onClear }) {
 }
 
 /** A day that repeats every month (1–31). value: "" or "10". */
-export function MonthDayPicker({ label, value, onChange, error, hint }) {
+export function MonthDayPicker({ label, value, onChange, error, hint, clear = 'سررسید ماهانه ندارد' }) {
   const [open, setOpen] = useState(false)
   const day = Number(value) || null
   const pick = (next) => { onChange(next); setOpen(false) }
@@ -155,7 +155,7 @@ export function MonthDayPicker({ label, value, onChange, error, hint }) {
               ))}
             </div>
             <p className="small muted mt-2 mb-0">در ماه‌های کوتاه‌تر، آخرین روز ماه حساب می‌شود.</p>
-            <div className="calendar-foot"><button type="button" className="btn btn-link" onClick={() => pick('')}>سررسید ماهانه ندارد</button></div>
+            <div className="calendar-foot"><button type="button" className="btn btn-link" onClick={() => pick('')}>{clear}</button></div>
           </div>
         </Modal>
       )}

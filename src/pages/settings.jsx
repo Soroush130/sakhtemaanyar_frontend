@@ -1,7 +1,8 @@
 /* Where residents send their money, and when they are reminded. */
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../lib/api'
-import { latin } from '../lib/format'
+import { date, latin, noon } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { DayStepper, MonthDayPicker } from '../components/datepicker'
 import { Field, MoneyField, Submit, useFields, useSubmit, useToast } from '../components/ui'
@@ -11,7 +12,7 @@ export default function Settings() {
   const { buildingId } = useParams()
   const state = useApi(`/buildings/${buildingId}/settings/`)
   return (
-    <ManagerPage title="کارت و سررسید" state={state}>
+    <ManagerPage title="کارت و شارژ" state={state}>
       {(data) => <SettingsForm buildingId={buildingId} data={data} />}
     </ManagerPage>
   )
@@ -23,11 +24,16 @@ function SettingsForm({ buildingId, data }) {
     card_number: data.card_number, card_owner: data.card_owner, card_bank: data.card_bank, sheba: data.sheba,
     charge_day: String(data.charge_day ?? ''), remind_days: String(data.remind_days),
     opening_fund: data.opening_fund ? String(Math.round(data.opening_fund)) : '',
+    auto_charge_amount: data.auto_charge_amount ? String(Math.round(data.auto_charge_amount)) : '',
+    auto_charge_day: String(data.auto_charge_day ?? ''),
   })
+  const [next, setNext] = useState(data.auto_charge_next)
   const { submit, busy, errors } = useSubmit(async () => {
-    await api(`/buildings/${buildingId}/settings/`, {
-      method: 'PATCH', body: { ...values, charge_day: latin(values.charge_day), remind_days: latin(values.remind_days) },
+    const saved = await api(`/buildings/${buildingId}/settings/`, {
+      method: 'PATCH', body: { ...values, charge_day: latin(values.charge_day), remind_days: latin(values.remind_days),
+        auto_charge_day: latin(values.auto_charge_day) },
     })
+    setNext(saved.auto_charge_next)
     toast('ذخیره شد.')
   })
   return (
@@ -45,6 +51,14 @@ function SettingsForm({ buildingId, data }) {
                         hint="اگر تعیین نشود، فقط هزینه‌هایی که خودشان مهلت دارند یادآوری می‌شوند." />
         <DayStepper label="چند روز قبل از مهلت یادآوری شود؟" max={15} {...bind('remind_days')} error={errors.remind_days} />
         <p className="small muted mb-0">بدهکارها قبل از مهلت و روز بعد از آن پیامک و اعلان می‌گیرند.</p>
+      </section>
+      <section className="card p-3 mb-3">
+        <h2 className="h6 fw-bold">شارژ ماهانه‌ی خودکار</h2>
+        <p className="small muted">یک بار تعیین کنید تا هر ماه خودش ثبت شود. واحد با ضریب ۲ دو برابر می‌دهد. برای خاموش کردن، مبلغ را خالی بگذارید.</p>
+        <MoneyField label="شارژ هر واحد در ماه" {...bind('auto_charge_amount')} />
+        {errors.auto_charge_amount && <p className="small text-danger">{errors.auto_charge_amount}</p>}
+        <MonthDayPicker label="روز ثبت شارژ در هر ماه" clear="انتخاب نشده" {...bind('auto_charge_day')} error={errors.auto_charge_day} />
+        {next && <p className="small fw-bold mb-0">ثبت بعدی: {date(noon(next))}</p>}
       </section>
       <section className="card p-3 mb-3">
         <h2 className="h6 fw-bold">موجودی صندوق در شروع</h2>

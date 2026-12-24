@@ -19,7 +19,7 @@ export const managerLinks = (id) => [
   [`/buildings/${id}/events`, 'رویدادها', CalendarDays],
   [`/buildings/${id}/report`, 'گزارش', BarChart3],
   [`/buildings/${id}/memberships`, 'عضویت‌ها', UserPlus],
-  [`/buildings/${id}/settings`, 'کارت و سررسید', CreditCard],
+  [`/buildings/${id}/settings`, 'کارت و شارژ', CreditCard],
 ]
 
 /** Top bar + data loading shared by the manager pages. */
