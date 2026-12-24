@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { dateTime } from '../lib/format'
+import { dateTime, faText } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { Badge, Empty, Field, Load, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 
+const ROLE_NAMES = { manager: 'مدیر', resident: 'ساکن', owner: 'مالک' }
+/** "ساکن · واحد ۳": one person may have several units in a building. */
+export const roleOf = (b) => `${ROLE_NAMES[b.role]}${b.unit_number != null ? ` · واحد ${faText(b.unit_number)}` : ''}`
 export const homeOf = (b) => (b.role === 'manager' ? `/buildings/${b.id}/manage` : `/units/${b.unit_id}`)
 
 export function Profile() {
@@ -65,8 +68,8 @@ function ProfileForms({ data, reload }) {
         <div className="card p-3">
           <h2 className="h6 fw-bold">ساختمان‌های مرتبط</h2>
           {buildings.map((b) => (
-            <Link key={b.id} to={homeOf(b)} className="d-flex justify-content-between py-2 text-decoration-none">
-              <span>{b.name}</span><span className="muted small">{b.role === 'manager' ? 'مدیر' : 'ساکن'}</span>
+            <Link key={b.unit_id || b.id} to={homeOf(b)} className="d-flex justify-content-between py-2 text-decoration-none">
+              <span>{b.name}</span><span className="muted small">{roleOf(b)}</span>
             </Link>
           ))}
         </div>

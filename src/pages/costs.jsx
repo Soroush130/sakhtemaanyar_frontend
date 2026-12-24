@@ -50,7 +50,7 @@ export function CostRow({ cost, onOpen }) {
 const METHODS = [['share', 'ضریب سهم'], ['equal', 'مساوی'], ['residents', 'تعداد نفرات'], ['area', 'متراژ']]
 
 /** How a cost is divided and, when not everyone pays it, between which units. `only` is "" or "3,5". */
-function SplitFields({ buildingId, method, only, open: opened, error }) {
+function SplitFields({ buildingId, method, only, payer, open: opened, error }) {
   const state = useApi(`/buildings/${buildingId}/units/`)
   const units = (state.data?.units || []).filter((u) => u.is_active)
   const picked = only.value ? only.value.split(',').map(Number) : null
@@ -61,6 +61,13 @@ function SplitFields({ buildingId, method, only, open: opened, error }) {
     only.onChange(next.length === units.length ? '' : next.length ? next.join(',') : '0')
   }
   return (
+    <>
+    {units.some((u) => u.has_owner) && (
+      <>
+        <Chips label="چه کسی بدهد؟" options={[['', 'ساکن'], ['1', 'مالک']]} value={payer.value} onChange={payer.onChange} />
+        {payer.value === '1' && <p className="small muted">واحدهایی که مالک جدا ندارند، خود ساکن می‌دهد.</p>}
+      </>
+    )}
     <More label="تقسیم بین واحدها" open={opened}>
       <Chips label="بر اساس" options={METHODS} value={method.value} onChange={method.onChange} />
       {error && <p className="small text-danger">{error}</p>}
@@ -75,12 +82,13 @@ function SplitFields({ buildingId, method, only, open: opened, error }) {
       <p className="small muted mb-0">{picked ? 'فقط واحدهای روشن این هزینه را می‌دهند.' : 'همه‌ی واحدها. برای کنار گذاشتن یک واحد، رویش بزنید.'}</p>
       {method.value === 'residents' && <p className="small muted mb-0">تعداد نفرات هر واحد را در «واحدها» بنویسید. واحد با ۰ نفر چیزی نمی‌دهد.</p>}
     </More>
+    </>
   )
 }
 
 export function CostModal({ buildingId, onClose, onDone }) {
   const toast = useToast()
-  const [values, bind] = useFields({ title: '', amount: '', category: '', description: '', due_date: '', split_by: 'share', only: '' })
+  const [values, bind] = useFields({ title: '', amount: '', category: '', description: '', due_date: '', split_by: 'share', only: '', for_owner: '' })
   const [files, setFiles] = useState([])
   const { submit, busy, errors } = useSubmit(async () => {
     if (!values.category) throw new Error('نوع هزینه را انتخاب کنید.')
@@ -95,7 +103,7 @@ export function CostModal({ buildingId, onClose, onDone }) {
         <Chips label="برای چه چیزی؟" options={CATEGORIES} {...bind('category')} />
         <MoneyField label="چقدر؟" {...bind('amount')} />
         <DeadlineField {...bind('due_date')} error={errors.due_date} />
-        <SplitFields buildingId={buildingId} method={bind('split_by')} only={bind('only')} error={errors.split_by} />
+        <SplitFields buildingId={buildingId} method={bind('split_by')} only={bind('only')} payer={bind('for_owner')} error={errors.split_by} />
         <More label="عنوان، توضیح یا عکس فاکتور">
           <Field label="عنوان" placeholder="مثلاً تعمیر پمپ آب" {...bind('title')} />
           <Field label="توضیح" textarea {...bind('description')} />
@@ -126,7 +134,7 @@ function CostForm({ cost, buildingId, onDone }) {
   const [values, bind] = useFields({
     category: cost.category, title: cost.title === automatic ? '' : cost.title, amount: String(Math.round(cost.amount)),
     description: cost.description || '', due_date: cost.due_date ? jalaliText(cost.due_date) : '',
-    split_by: cost.split_by, only: cost.limited ? cost.unit_ids.join(',') : '',
+    split_by: cost.split_by, only: cost.limited ? cost.unit_ids.join(',') : '', for_owner: cost.for_owner ? '1' : '',
   })
   const [removed, setRemoved] = useState([])
   const [files, setFiles] = useState([])
@@ -152,7 +160,7 @@ function CostForm({ cost, buildingId, onDone }) {
         <Field label="عنوان" placeholder={values.category === 'سایر' ? 'هزینه ساختمان' : `هزینه ${values.category}`} {...bind('title')} />
         <Field label="توضیح" textarea {...bind('description')} />
         <DeadlineField {...bind('due_date')} current={cost.due_date} error={errors.due_date} />
-        <SplitFields buildingId={buildingId} method={bind('split_by')} only={bind('only')} error={errors.split_by}
+        <SplitFields buildingId={buildingId} method={bind('split_by')} only={bind('only')} payer={bind('for_owner')} error={errors.split_by}
                      open={cost.limited || cost.split_by !== 'share'} />
         {cost.attachments.map((a) => (
           <div key={a.id} className="mb-2">

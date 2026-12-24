@@ -260,6 +260,9 @@ function UnitSummary({ unit, code, onClose, onPay, onChanged }) {
           <p className={`h4 fw-bold ${unit.total.debt > 0 ? 'text-danger' : 'text-success'}`}>
             {unit.total.debt > 0 ? `بدهی: ${toman(unit.total.owed)}` : 'بدهی ندارد'}
           </p>
+          {unit.has_owner && (
+            <p className="small mb-2">ساکن: {toman(unit.total.resident.owed)} بدهی · مالک ({unit.owner}): {toman(unit.total.owner.owed)} بدهی</p>
+          )}
           <PreviousCosts unitId={unit.id} onChanged={onChanged} />
           <div className="d-grid gap-2">
             <button type="button" className="btn btn-primary btn-lg" onClick={onPay}>ثبت دریافت پول</button>
@@ -315,23 +318,28 @@ function Facade({ units, onPick }) {
 
 function PaymentModal({ buildingId, units, unit, onClose, onDone }) {
   const toast = useToast()
-  const owedBy = (u) => (u?.total.debt > 0 ? String(Math.round(u.total.owed)) : '')
-  const [values, bind, setValues] = useFields({ unit_id: unit ? String(unit.id) : '', amount: owedBy(unit), description: '' })
+  const sideOf = (u, owner) => (owner ? u?.total.owner : u?.total.resident)
+  const owedBy = (u, owner) => (sideOf(u, owner)?.debt > 0 ? String(Math.round(sideOf(u, owner).owed)) : '')
+  const [owner, setOwner] = useState(false)
+  const [values, bind, setValues] = useFields({ unit_id: unit ? String(unit.id) : '', amount: owedBy(unit, false), description: '' })
   const [files, setFiles] = useState([])
   const { submit, busy } = useSubmit(async () => {
     if (!values.unit_id) throw new Error('واحد را انتخاب کنید.')
     if (!Number(values.amount)) throw new Error('مبلغ را وارد کنید.')
-    const data = await api(`/buildings/${buildingId}/payments/`, { method: 'POST', body: formData(values, files) })
+    const data = await api(`/buildings/${buildingId}/payments/`, { method: 'POST', body: formData(owner && picked?.has_owner ? { ...values, for_owner: '1' } : values, files) })
     toast(data.message)
     onDone()
   })
-  // choosing a unit fills in what it owes
-  const pick = (id) => setValues((v) => ({ ...v, unit_id: id, amount: owedBy(units.find((u) => String(u.id) === id)) }))
+  const picked = units.find((u) => String(u.id) === values.unit_id)
+  // choosing a unit or a person fills in what they owe
+  const pick = (id) => { setOwner(false); setValues((v) => ({ ...v, unit_id: id, amount: owedBy(units.find((u) => String(u.id) === id), false) })) }
+  const pickOwner = (next) => { setOwner(next === 'owner'); setValues((v) => ({ ...v, amount: owedBy(picked, next === 'owner') })) }
   const options = [['', 'انتخاب کنید'], ...units.filter((u) => !u.is_manager).map((u) => [u.id, `واحد ${faText(u.number)} — ${u.resident}`])]
   return (
     <Modal title="ثبت دریافت پول" onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="از کدام واحد؟" options={options} value={values.unit_id} onChange={pick} />
+        {picked?.has_owner && <Chips label="از چه کسی؟" options={[['resident', 'ساکن'], ['owner', 'مالک']]} value={owner ? 'owner' : 'resident'} onChange={pickOwner} />}
         <MoneyField label="چقدر؟" {...bind('amount')} />
         <More label="توضیح یا عکس رسید">
           <Field label="توضیح" textarea {...bind('description')} />
@@ -379,7 +387,7 @@ export function PaymentsTable({ payments, onChanged }) {
           <tbody>
             {payments.map((p) => (
               <tr key={p.id}>
-                <td data-label="واحد">{faText(p.unit_number)}</td><td data-label="ساکن">{p.resident}</td><td data-label="مبلغ">{toman(p.amount)}</td><td data-label="تاریخ">{date(p.created_at)}</td>
+                <td data-label="واحد">{faText(p.unit_number)}</td><td data-label="ساکن">{p.resident}{p.for_owner && ' (مالک)'}</td><td data-label="مبلغ">{toman(p.amount)}</td><td data-label="تاریخ">{date(p.created_at)}</td>
                 <td data-label="وضعیت"><Badge code={p.status}>{p.status_label}</Badge></td>
                 <td data-label="پاسخ شما"><Answer status={p.status} onChange={(status) => change(p.id, status)} onReject={() => setRefusing(p.id)} /></td>
                 <td><button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setOpen(p.id)}>جزئیات</button></td>
@@ -485,6 +493,7 @@ export function Units() {
                       <tr key={u.id}>
                         <td data-label="واحد">{faText(u.number)}</td><td data-label="طبقه">{faText(u.floor)}</td><td data-label="ساکن">
                           <span>{u.resident}</span>{' '}
+                          {u.has_owner && <span className="d-block small muted">مالک: {u.owner}</span>}
                           {!u.linked && (
                             <>
                               {(u.phone || u.name) && <span className="badge text-bg-warning">ثبت‌نام نکرده</span>}{' '}
@@ -529,7 +538,8 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
   const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share),
     residents: String(unit.residents), area: unit.area ? String(unit.area) : '',
     old: unit.opening ? String(Math.round(Math.abs(unit.opening))) : '', oldKind: unit.opening < 0 ? 'credit' : 'debt',
-    ...(!unit.linked && { name: unit.name, phone: unit.phone }) })
+    ...(!unit.linked && { name: unit.name, phone: unit.phone }),
+    ...(!unit.owner_linked && { owner_name: unit.owner_name, owner_phone: unit.owner_phone }) })
   const { submit, busy, errors } = useSubmit(async () => {
     const { old, oldKind, ...body } = values
     if (!unit.is_manager) body.opening_balance = `${old && oldKind === 'credit' ? '-' : ''}${old}`
@@ -537,6 +547,17 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
     toast('تغییرات ذخیره شد.')
     onDone()
   })
+  const removeOwner = async () => {
+    if (!await confirm({ title: `مالک واحد (${unit.owner}) حذف شود؟`, ok: 'بله، حذف کن', danger: true,
+      text: 'بدهی و پرداخت‌های حساب مالک به حساب همین واحد اضافه می‌شود.' })) return
+    try {
+      await api(`/units/${unit.id}/`, { method: 'PATCH', body: { remove_owner: true } })
+      toast('مالک حذف شد.')
+      onDone()
+    } catch (e) {
+      toast(e.message, true)
+    }
+  }
   const disconnect = async () => {
     if (!await confirm({ title: `اتصال ${unit.resident} قطع شود؟`, ok: 'بله، قطع کن', danger: true,
       text: 'دسترسی این شخص به واحد بسته می‌شود. خود واحد و بدهی‌اش سر جایش می‌ماند.' })) return
@@ -572,6 +593,17 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
                    hint="با همین شماره که وارد شود، خودش به این واحد وصل می‌شود." {...bind('phone')} error={errors.phone} />
           </>
         )}
+        <More label="واحد اجاره است (مالک جدا دارد)" open={unit.has_owner || !!errors.owner_phone}>
+          {unit.owner_linked ? <p className="mb-2">مالک: <b>{unit.owner}</b> <bdi dir="ltr" className="muted">{unit.owner_phone}</bdi></p> : (
+            <>
+              <p className="small muted">بالا ساکن (مستأجر) است و این‌جا مالک. هزینه‌هایی که «با مالک» ثبت کنید به حساب مالک می‌رود.</p>
+              <Field label="نام مالک" maxLength={100} {...bind('owner_name')} />
+              <Field label="موبایل مالک" numeric maxLength={13} placeholder="09123456789"
+                     hint="با همین شماره که وارد شود، حساب خودش را می‌بیند." {...bind('owner_phone')} error={errors.owner_phone} />
+            </>
+          )}
+          {unit.has_owner && <button type="button" className="btn btn-outline-danger btn-sm" onClick={removeOwner}>حذف مالک</button>}
+        </More>
         <Submit busy={busy}>ذخیره تغییرات</Submit>
       </form>
       {unit.linked && !unit.is_manager && (

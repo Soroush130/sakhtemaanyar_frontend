@@ -37,6 +37,7 @@ export default function ResidentDashboard() {
             const costs = all ? data.costs : data.costs.slice(0, 5)
             return (
               <div className="d-grid gap-3">
+                {data.role === 'owner' && <p className="alert alert-info mb-0">حساب مالک: فقط هزینه‌هایی که «با مالک» است. شارژ جاری پای ساکن است.</p>}
                 {data.unit.is_manager ? (
                   <section className="card p-4 text-center">
                     <span className="muted">سهم واحد شما از هزینه‌ها</span>

@@ -6,7 +6,7 @@ import { date, faText, latin } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { Badge, Field, Load, Modal, Submit, useFields, useSubmit, useToast } from '../components/ui'
-import { homeOf } from './account'
+import { homeOf, roleOf } from './account'
 
 export default function SelectBuilding() {
   useTitle('انتخاب ساختمان')
@@ -51,11 +51,11 @@ export default function SelectBuilding() {
               )}
               <div className="row g-3 mb-3">
                 {data.buildings.map((b) => (
-                  <div className="col-sm-6" key={b.id}>
+                  <div className="col-sm-6" key={b.unit_id || b.id}>
                     <Link to={homeOf(b)} className="card p-3 h-100 text-decoration-none">
                       <div className="d-flex justify-content-between">
                         <h2 className="h5 fw-bold mb-1">{b.name}</h2>
-                        <span className="badge text-bg-secondary align-self-start">{b.role === 'manager' ? 'مدیر' : 'ساکن'}</span>
+                        <span className="badge text-bg-secondary align-self-start">{roleOf(b)}</span>
                       </div>
                       <span className="muted small">{b.city} · {faText(b.units_count)} واحد</span>
                     </Link>
