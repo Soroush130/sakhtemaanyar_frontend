@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BadgeCheck, BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
+import { Store, BadgeCheck, BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, fa, faText, latin, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
@@ -22,6 +22,7 @@ export const managerLinks = (id) => [
   [`/buildings/${id}/memberships`, 'عضویت‌ها', UserPlus],
   [`/buildings/${id}/settings`, 'کارت و شارژ', CreditCard],
   [`/buildings/${id}/subscription`, 'اشتراک', BadgeCheck],
+  [`/market?for=building-${id}`, 'بازار خدمات', Store],
 ]
 
 /** Top bar + data loading shared by the manager pages. */

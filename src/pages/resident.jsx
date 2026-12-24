@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CalendarDays, CreditCard, House, Paperclip, Wrench } from 'lucide-react'
+import { Store, CalendarDays, CreditCard, House, Paperclip, Wrench } from 'lucide-react'
 import { date, fa, faText, noon, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
@@ -13,6 +13,7 @@ export const residentLinks = (id, building) => [
   [`/units/${id}/pay`, 'پرداخت', CreditCard, true],
   has(building, 'maintenance') && [`/units/${id}/maintenance`, 'تعمیرات', Wrench, true],
   has(building, 'events') && [`/units/${id}/events`, 'رویدادها', CalendarDays, true],
+  [`/market?for=unit-${id}`, 'بازار', Store, true],
 ].filter(Boolean)
 
 export const unitLabel = (unit) => unit && `واحد ${faText(unit.number)} · طبقه ${faText(unit.floor)}`

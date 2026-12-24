@@ -7,6 +7,7 @@ import { fa, faText, latin, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { shrink } from '../lib/image'
 import { TopBar } from '../components/layout'
+import { OrderRows } from './orders'
 import { Chips, Empty, Field, Load, Modal, MoneyField, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
 
 const STATUS_NOTE = {
@@ -20,7 +21,7 @@ export default function Business() {
   useTitle('کسب‌وکار من')
   const state = useApi('/market/business/')
   const [params, setParams] = useSearchParams()
-  const profile = params.get('view') === 'profile'
+  const view = params.get('view') || 'list'
   const business = state.data?.business
   return (
     <>
@@ -45,10 +46,12 @@ export default function Business() {
                   {data.business.status_reason && <span className="d-block fw-bold">دلیل: {data.business.status_reason}</span>}
                 </div>
                 <div className="switch mb-3" role="group" aria-label="بخش‌ها">
-                  <button type="button" aria-current={profile ? undefined : 'page'} onClick={() => setParams({})}>محصولات و خدمات</button>
-                  <button type="button" aria-current={profile ? 'page' : undefined} onClick={() => setParams({ view: 'profile' })}>مشخصات</button>
+                  {[['list', 'محصولات'], ['orders', 'سفارش‌ها'], ['profile', 'مشخصات']].map(([key, text]) => (
+                    <button type="button" key={key} aria-current={view === key ? 'page' : undefined} onClick={() => setParams(key === 'list' ? {} : { view: key })}>{text}</button>
+                  ))}
                 </div>
-                {profile ? <ProfileForm data={data} reload={state.reload} /> : <Catalogue />}
+                {view === 'profile' ? <ProfileForm data={data} reload={state.reload} />
+                  : view === 'orders' ? <OrderRows path="/market/business/orders/" /> : <Catalogue />}
               </>
             )
           }}

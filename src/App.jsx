@@ -4,6 +4,8 @@ import { VersionToast } from './components/layout'
 import { useAuth } from './lib/auth'
 import { Notifications, Profile } from './pages/account'
 import Business from './pages/business'
+import Market, { Seller } from './pages/market'
+import Orders, { OrderPage } from './pages/orders'
 import { Login } from './pages/auth'
 import SelectBuilding from './pages/buildings'
 import { Events, MaintenanceDetail, MaintenanceList } from './pages/community'
@@ -35,6 +37,10 @@ const PRIVATE = [
   ['/complete/:requestId', <CompleteMembership />],
   ['/profile', <Profile />],
   ['/business', <Business />],
+  ['/market', <Market />],
+  ['/market/:businessId', <Seller />],
+  ['/orders', <Orders />],
+  ['/orders/:orderId', <OrderPage />],
   ['/learn', <Learn />],
   ['/notifications', <Notifications />],
   ['/buildings/:buildingId/manage', <ManagerDashboard />],
