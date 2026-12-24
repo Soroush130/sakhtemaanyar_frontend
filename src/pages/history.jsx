@@ -30,6 +30,7 @@ export default function History({ unitId }) {
         {(data) => {
           const payments = data.payments.filter((p) => !status || p.status === status)
           const cards = [
+            ...(data.opening ? [[data.opening > 0 ? 'بدهی از قبل' : 'طلب از قبل', toman(Math.abs(data.opening))]] : []),
             ['سهم من از هزینه‌ها', toman(data.charged)],
             ['پرداخت تأیید شده', toman(data.paid)],
             ['منتظر تأیید', toman(data.pending)],

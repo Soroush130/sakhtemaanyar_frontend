@@ -55,6 +55,8 @@ export default function Report() {
             ))}
           </div>
 
+          {data.opening_fund > 0 && <p className="small muted">مانده شامل {toman(data.opening_fund)} موجودی اول دوره است.</p>}
+
           <div className="row g-3 mb-3">
             <div className="col-lg-7"><Trend months={data.trend} /></div>
             <div className="col-lg-5"><Categories items={data.categories} total={data.total_expense} /></div>

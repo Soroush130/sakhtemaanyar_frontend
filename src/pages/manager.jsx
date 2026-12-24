@@ -8,7 +8,7 @@ import { TopBar } from '../components/layout'
 import { AddUnits, InviteResident, SeatModal } from '../components/units'
 import { RejectModal } from '../components/money'
 import { CostDetail, CostModal, CostRow } from './costs'
-import { Attachments, Badge, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
+import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
 
 export const managerLinks = (id) => [
   [`/buildings/${id}/manage`, 'خانه', House, true],
@@ -527,9 +527,12 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
   const toast = useToast()
   const confirm = useConfirm()
   const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share),
+    old: unit.opening ? String(Math.round(Math.abs(unit.opening))) : '', oldKind: unit.opening < 0 ? 'credit' : 'debt',
     ...(!unit.linked && { name: unit.name, phone: unit.phone }) })
   const { submit, busy, errors } = useSubmit(async () => {
-    await api(`/units/${unit.id}/`, { method: 'PATCH', body: values })
+    const { old, oldKind, ...body } = values
+    if (!unit.is_manager) body.opening_balance = `${old && oldKind === 'credit' ? '-' : ''}${old}`
+    await api(`/units/${unit.id}/`, { method: 'PATCH', body })
     toast('تغییرات ذخیره شد.')
     onDone()
   })
@@ -550,6 +553,13 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
         <Field label="شماره واحد" numeric required {...bind('number')} error={errors.number} />
         <Field label="طبقه" numeric required {...bind('floor')} error={errors.floor} />
         <Field label="ضریب سهم" numeric required hint="عدد صحیح، حداقل ۱. تغییر آن فقط روی هزینه‌های بعدی اثر دارد." {...bind('share')} error={errors.share} />
+        {!unit.is_manager && (
+          <More label="بدهی یا طلب از قبل">
+            <p className="small muted">اگر حساب این واحد از دفتر یا اکسل قبلی مانده دارد، اینجا بنویسید.</p>
+            <Chips label="این واحد" options={[['debt', 'بدهکار است'], ['credit', 'طلبکار است']]} {...bind('oldKind')} />
+            <MoneyField label="چقدر؟" {...bind('old')} />
+          </More>
+        )}
         {!unit.linked && (
           <>
             <Field label="نام ساکن (اختیاری)" maxLength={100} {...bind('name')} />

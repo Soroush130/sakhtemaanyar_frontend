@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { latin } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { DayStepper, MonthDayPicker } from '../components/datepicker'
-import { Field, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { Field, MoneyField, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import { ManagerPage } from './manager'
 
 export default function Settings() {
@@ -22,6 +22,7 @@ function SettingsForm({ buildingId, data }) {
   const [values, bind] = useFields({
     card_number: data.card_number, card_owner: data.card_owner, card_bank: data.card_bank, sheba: data.sheba,
     charge_day: String(data.charge_day ?? ''), remind_days: String(data.remind_days),
+    opening_fund: data.opening_fund ? String(Math.round(data.opening_fund)) : '',
   })
   const { submit, busy, errors } = useSubmit(async () => {
     await api(`/buildings/${buildingId}/settings/`, {
@@ -44,6 +45,11 @@ function SettingsForm({ buildingId, data }) {
                         hint="اگر تعیین نشود، فقط هزینه‌هایی که خودشان مهلت دارند یادآوری می‌شوند." />
         <DayStepper label="چند روز قبل از مهلت یادآوری شود؟" max={15} {...bind('remind_days')} error={errors.remind_days} />
         <p className="small muted mb-0">بدهکارها قبل از مهلت و روز بعد از آن پیامک و اعلان می‌گیرند.</p>
+      </section>
+      <section className="card p-3 mb-3">
+        <h2 className="h6 fw-bold">موجودی صندوق در شروع</h2>
+        <MoneyField label="پولی که قبل از ثبت ساختمان در صندوق بود" {...bind('opening_fund')} />
+        <p className="small muted mb-0">بدهی یا طلب قبلی هر واحد را از «واحدها» و دکمه‌ی «ویرایش» وارد کنید.</p>
       </section>
       <Submit busy={busy} className="btn btn-primary btn-lg w-100">ذخیره</Submit>
     </form>
