@@ -1,6 +1,6 @@
 /* The panel's sections and the heading every page starts with. */
 import { Link } from 'react-router-dom'
-import { Bell, Building2, CreditCard, FolderOpen, Globe, GraduationCap, Layers, MessageSquare, Paperclip, Users, Wallet } from 'lucide-react'
+import { Bell, Building2, CreditCard, FolderOpen, Globe, GraduationCap, Layers, MessageSquare, Paperclip, Store, Users, Wallet } from 'lucide-react'
 
 export const SMS_SECTION = 'پیامک و کد ورود'
 
@@ -9,6 +9,7 @@ const ICONS = {
   'ساختمان': Building2,
   'مالی': Wallet,
   'اشتراک': CreditCard,
+  'بازار خدمات': Store,
   'فایل‌ها': Paperclip,
   'پیام‌رسانی': Bell,
   [SMS_SECTION]: MessageSquare,

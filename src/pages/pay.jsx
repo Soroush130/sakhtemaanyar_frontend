@@ -5,6 +5,7 @@ import { Camera, CircleCheck } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
+import { shrink } from '../lib/image'
 import { TopBar } from '../components/layout'
 import { CopyRow, groupCard } from '../components/money'
 import { has, PlanNote } from '../components/plan'
@@ -37,23 +38,6 @@ export default function Pay() {
       </main>
     </>
   )
-}
-
-/** Phone photos are often larger than the server takes; a receipt stays readable at 1600 px. */
-async function shrink(file) {
-  if (!file.type.startsWith('image/') || file.size < 1024 * 1024) return file
-  try {
-    const picture = await createImageBitmap(file)
-    const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(picture.width * scale)
-    canvas.height = Math.round(picture.height * scale)
-    canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.85))
-    return blob ? new File([blob], 'receipt.jpg', { type: 'image/jpeg' }) : file
-  } catch {
-    return file
-  }
 }
 
 function PayForm({ unitId, data }) {

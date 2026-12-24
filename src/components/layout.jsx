@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Bell, BellRing, Building2, GraduationCap, LogOut, Menu, User } from 'lucide-react'
+import { ArrowRight, Bell, BellRing, Building2, GraduationCap, LogOut, Menu, Store, User } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa } from '../lib/format'
@@ -72,6 +72,7 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow }) {
           <div className="menu-list">
             <Link to="/profile" onClick={close}><User size={22} />پروفایل من</Link>
             <Link to="/buildings?all=1" onClick={close}><Building2 size={22} />ساختمان‌های من</Link>
+            <Link to="/business" onClick={close}><Store size={22} />کسب‌وکار من</Link>
             <Link to="/learn" onClick={close}><GraduationCap size={22} />آموزش کار با سامانه</Link>
             <PushButton />
             <button type="button" onClick={signOut}><LogOut size={22} />خروج</button>

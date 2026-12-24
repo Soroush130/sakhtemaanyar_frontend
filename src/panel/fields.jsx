@@ -142,6 +142,14 @@ export function PanelField({ field, value, link, current, onChange, error, disab
         <span>تومان</span>
       </span>
     )
+  } else if (type === 'percent') {
+    input = (
+      <span className="money">
+        <input {...common} inputMode="decimal" dir="ltr" value={value ?? ''}
+               onChange={(e) => onChange(latin(e.target.value).replace(/[٫\/]/g, '.').replace(/[^\d.]/g, '').slice(0, 6))} />
+        <span>درصد</span>
+      </span>
+    )
   } else if (type === 'int') {
     input = <input {...common} inputMode="numeric" dir="ltr" onChange={(e) => onChange(latin(e.target.value))} />
   } else if (type === 'file' || type === 'image') {

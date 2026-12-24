@@ -320,8 +320,8 @@ button.sy-win { border: 0; }
 
 /* two views of one tab */
 .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 40px; background: #eadbca; }
-.switch a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 40px; color: var(--sy-ink); text-decoration: none; }
-.switch a[aria-current] { background: var(--sy-brick); color: var(--sy-paper); font-weight: 700; }
+.switch a, .switch button { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 40px; color: var(--sy-ink); text-decoration: none; border: 0; background: none; }
+.switch a[aria-current], .switch button[aria-current] { background: var(--sy-brick); color: var(--sy-paper); font-weight: 700; }
 
 /* ── Choosing a date: the closed box and the month ── */
 .pick { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 64px; padding: .5rem .75rem; border: 1.5px solid #d8c4ae; border-radius: 14px; background: #fffdf9; color: var(--sy-ink); text-align: start; }
@@ -404,3 +404,7 @@ dialog.sheet.viewer { width: min(760px, calc(100vw - 1rem)); }
 .plan-card > p.small { padding: 0 1rem; }
 .plan-note { display: flex; align-items: center; gap: .75rem; padding: .75rem .9rem; border: 1.5px dashed #d8c4ae; border-radius: 14px; background: #fdf3e8; }
 .plan-note .menu-window { flex: none; display: grid; place-items: center; width: 34px; height: 40px; border-radius: 18px 18px 5px 5px; background: var(--sy-glow); color: var(--sy-brick-deep); }
+
+/* ── The market ── */
+.market-thumb { flex: none; width: 64px; height: 72px; object-fit: cover; border-radius: 32px 32px 8px 8px; display: grid; place-items: center; background: var(--sy-glow); color: var(--sy-brick-deep); }
+.market-item { display: flex; flex-direction: row; align-items: center; gap: .9rem; padding: .8rem; width: 100%; text-align: start; color: inherit; }

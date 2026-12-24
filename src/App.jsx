@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { VersionToast } from './components/layout'
 import { useAuth } from './lib/auth'
 import { Notifications, Profile } from './pages/account'
+import Business from './pages/business'
 import { Login } from './pages/auth'
 import SelectBuilding from './pages/buildings'
 import { Events, MaintenanceDetail, MaintenanceList } from './pages/community'
@@ -33,6 +34,7 @@ const PRIVATE = [
   ['/join/:code', <SelectBuilding />],
   ['/complete/:requestId', <CompleteMembership />],
   ['/profile', <Profile />],
+  ['/business', <Business />],
   ['/learn', <Learn />],
   ['/notifications', <Notifications />],
   ['/buildings/:buildingId/manage', <ManagerDashboard />],
