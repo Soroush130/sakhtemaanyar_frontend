@@ -132,9 +132,48 @@ function CostForm({ cost, onDone }) {
         <FilePicker label="افزودن فاکتور" files={files} onChange={setFiles} />
         <Submit busy={busy} className="btn btn-primary btn-lg w-100">ذخیره تغییرات</Submit>
       </form>
+      <Resplit costId={cost.id} onDone={onDone} />
       {confirming
         ? <button type="button" className="btn btn-danger w-100 mt-2" disabled={remove.busy} onClick={remove.submit}>برای حذف دوباره بزنید</button>
         : <button type="button" className="btn btn-outline-danger w-100 mt-2" onClick={() => setConfirming(true)}>حذف هزینه</button>}
     </>
+  )
+}
+
+/** The shares were written down when the cost was recorded; this divides it between today's units. */
+function Resplit({ costId, onDone }) {
+  const toast = useToast()
+  const [plan, setPlan] = useState(null)
+  const show = useSubmit(async () => setPlan(await api(`/costs/${costId}/resplit/`)))
+  const apply = useSubmit(async () => {
+    const result = await api(`/costs/${costId}/resplit/`, { method: 'POST' })
+    toast(result.message)
+    onDone()
+  })
+  if (!plan) {
+    return (
+      <button type="button" className="btn btn-outline-primary w-100 mt-2" disabled={show.busy} onClick={show.submit}>
+        تقسیم دوباره بین واحدهای فعلی
+      </button>
+    )
+  }
+  return (
+    <div className="border rounded-3 p-3 mt-2">
+      {plan.changed ? (
+        <>
+          <p className="small mb-2">سهم هر واحد از مبلغ ذخیره‌شده‌ی این هزینه ({toman(plan.amount)}) این‌طور می‌شود:</p>
+          {plan.units.map((u) => (
+            <div key={u.id} className="d-flex flex-wrap justify-content-between column-gap-2 border-top py-1 small">
+              <span>واحد {faText(u.number)} <span className="muted">{u.resident}</span></span>
+              <span className={u.before === u.after ? 'muted' : 'fw-bold'}>
+                {u.before === u.after ? toman(u.after) : `از ${toman(u.before)} به ${toman(u.after)}`}
+              </span>
+            </div>
+          ))}
+          <button type="button" className="btn btn-primary w-100 mt-2" disabled={apply.busy} onClick={apply.submit}>همین‌طور تقسیم کن</button>
+        </>
+      ) : <p className="small mb-0">همین حالا هم بین واحدهای فعلی تقسیم شده است.</p>}
+      <button type="button" className="btn btn-link w-100" onClick={() => setPlan(null)}>بستن</button>
+    </div>
   )
 }

@@ -470,7 +470,7 @@ export function Units() {
                         <td data-label="واحد">{faText(u.number)}</td><td data-label="طبقه">{faText(u.floor)}</td><td data-label="ساکن">{u.resident}</td><td data-label="تماس" dir="ltr">{u.phone}</td><td data-label="ضریب سهم">{fa(u.share)}</td>
                         <td data-label="وضعیت">
                           <button type="button" className={`btn btn-sm ${u.is_active ? 'btn-success' : 'btn-secondary'}`} title="تغییر وضعیت"
-                                  onClick={() => call(u.id, { method: 'PATCH', body: { is_active: !u.is_active } }, 'وضعیت واحد تغییر کرد.')}>
+                                  onClick={() => call(u.id, { method: 'PATCH', body: { is_active: !u.is_active } }, u.is_active ? 'واحد غیرفعال شد. بدهی قبلی‌اش سر جایش است.' : 'واحد فعال شد.')}>
                             {u.is_active ? 'فعال' : 'غیرفعال'}
                           </button>
                         </td>
@@ -512,7 +512,7 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
       <form onSubmit={submit}>
         <Field label="شماره واحد" numeric required {...bind('number')} error={errors.number} />
         <Field label="طبقه" numeric required {...bind('floor')} error={errors.floor} />
-        <Field label="ضریب سهم" numeric required hint="عدد صحیح، حداقل ۱" {...bind('share')} error={errors.share} />
+        <Field label="ضریب سهم" numeric required hint="عدد صحیح، حداقل ۱. تغییر آن فقط روی هزینه‌های بعدی اثر دارد." {...bind('share')} error={errors.share} />
         <Submit busy={busy}>ذخیره تغییرات</Submit>
       </form>
       <PreviousCosts unitId={unit.id} onChanged={onChanged} />
