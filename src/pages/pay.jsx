@@ -7,6 +7,7 @@ import { toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { CopyRow, groupCard } from '../components/money'
+import { has, PlanNote } from '../components/plan'
 import { Field, Load, MoneyField, Submit, useSubmit } from '../components/ui'
 import History from './history'
 import { residentLinks, stillToPay, unitLabel } from './resident'
@@ -19,16 +20,17 @@ export default function Pay() {
   useTitle(history ? 'سابقه و گزارش پرداخت' : 'پرداخت')
   return (
     <>
-      <TopBar title={state.data?.building.name} subtitle={unitLabel(state.data?.unit)} links={residentLinks(unitId)} heading="پرداخت‌ها" narrow />
+      <TopBar title={state.data?.building.name} subtitle={unitLabel(state.data?.unit)} links={residentLinks(unitId, state.data?.building)} heading="پرداخت‌ها" narrow />
       <main className="page page-narrow">
-        <nav className="switch mb-3" aria-label="بخش پرداخت‌ها">
+        {(history || has(state.data?.building, 'reports')) && <nav className="switch mb-3" aria-label="بخش پرداخت‌ها">
           <Link to={`/units/${unitId}/pay`} aria-current={history ? undefined : 'page'}>پرداخت کردن</Link>
           <Link to={`/units/${unitId}/pay?view=history`} aria-current={history ? 'page' : undefined}>سابقه و گزارش</Link>
-        </nav>
+        </nav>}
         {history ? <History unitId={unitId} /> : (
           <Load state={state}>
             {(data) => (data.unit.is_manager
               ? <p className="card p-3 text-center muted">سهم واحد مدیر پرداخت‌شده حساب می‌شود؛ لازم نیست چیزی ثبت کنید.</p>
+              : data.building.locked ? <PlanNote>اشتراک این ساختمان فعال نیست؛ فعلاً ثبت پرداخت بسته است.</PlanNote>
               : <PayForm unitId={unitId} data={data} />)}
           </Load>
         )}

@@ -17,6 +17,9 @@ export default function History({ unitId }) {
   const query = new URLSearchParams(range(period, custom)).toString()
   const state = useApi(`/units/${unitId}/report/?${query}`)
 
+  // nothing to choose a period for when the plan has no report
+  if (state.error?.status === 402) return <Load state={state} />
+
   return (
     <>
       <Chips label="بازه گزارش" options={PERIODS} value={period} onChange={setPeriod} />

@@ -19,16 +19,25 @@ const PRIORITIES = [['medium', 'عادی'], ['urgent', 'فوری']]
 function useScope() {
   const { buildingId, unitId } = useParams()
   return buildingId
-    ? { manager: true, base: `/buildings/${buildingId}`, links: managerLinks(buildingId) }
-    : { manager: false, base: `/units/${unitId}`, links: residentLinks(unitId) }
+    ? { manager: true, base: `/buildings/${buildingId}`, links: () => managerLinks(buildingId) }
+    : { manager: false, base: `/units/${unitId}`, links: (building) => residentLinks(unitId, building) }
 }
 
 function Frame({ title, state, links, manager, children }) {
   useTitle(title)
   return (
     <>
-      <TopBar title={state.data?.building?.name} subtitle={manager ? 'مدیر ساختمان' : unitLabel(state.data?.unit)} heading={title} links={links} narrow />
-      <main className="page page-narrow"><Load state={state}>{children}</Load></main>
+      <TopBar title={state.data?.building?.name} subtitle={manager ? 'مدیر ساختمان' : unitLabel(state.data?.unit)} heading={title} links={links(state.data?.building)} narrow />
+      <main className="page page-narrow">
+        <Load state={state}>
+          {(data) => (
+            <>
+              {data.building?.locked && <PlanNote>اشتراک این ساختمان فعال نیست؛ فعلاً ثبت و تغییر بسته است.</PlanNote>}
+              {children(data)}
+            </>
+          )}
+        </Load>
+      </main>
     </>
   )
 }
@@ -39,6 +48,7 @@ export function MaintenanceList() {
   const state = useApi(`${base}/maintenance/?${new URLSearchParams(filters)}`)
   const [params] = useSearchParams()
   const [creating, setCreating] = useState(!manager && params.has('new'))
+  const open = has(state.data?.building, 'maintenance') && !state.data?.building?.locked
 
   return (
     <Frame title="درخواست‌های تعمیر" state={state} links={links} manager={manager}>
@@ -48,7 +58,7 @@ export function MaintenanceList() {
           <div className="d-flex gap-2 align-items-start mb-3">
             <Field aria-label="وضعیت" className="flex-grow-1" value={filters.status} options={[['', 'همه وضعیت‌ها'], ...STATUSES]}
                    onChange={(status) => setFilters({ status, page: 1 })} />
-            {!manager && has(data.building, 'maintenance') && <button type="button" className="btn btn-primary text-nowrap" onClick={() => setCreating(true)}>خبر خرابی</button>}
+            {!manager && has(data.building, 'maintenance') && !data.building.locked && <button type="button" className="btn btn-primary text-nowrap" onClick={() => setCreating(true)}>خبر خرابی</button>}
           </div>
           {data.requests.length === 0 && <Empty>درخواستی در این دسته وجود ندارد.</Empty>}
           {data.requests.map((r) => (
@@ -62,7 +72,7 @@ export function MaintenanceList() {
             </Link>
           ))}
           <Pager page={data.page} pages={data.pages} onPage={(page) => setFilters((f) => ({ ...f, page }))} />
-          {creating && <RequestModal base={base} onClose={() => setCreating(false)} onDone={() => { setCreating(false); state.reload() }} />}
+          {creating && (manager || open) && <RequestModal base={base} onClose={() => setCreating(false)} onDone={() => { setCreating(false); state.reload() }} />}
         </>
       )}
     </Frame>
