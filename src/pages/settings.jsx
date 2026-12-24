@@ -7,6 +7,7 @@ import { useApi } from '../lib/hooks'
 import { DayStepper, MonthDayPicker } from '../components/datepicker'
 import { Field, MoneyField, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import Team from '../components/team'
+import { has, PlanNote } from '../components/plan'
 import { ManagerPage } from './manager'
 
 export default function Settings() {
@@ -56,15 +57,20 @@ function SettingsForm({ buildingId, data }) {
         <MonthDayPicker label="روز سررسید شارژ در هر ماه" {...bind('charge_day')} error={errors.charge_day}
                         hint="اگر تعیین نشود، فقط هزینه‌هایی که خودشان مهلت دارند یادآوری می‌شوند." />
         <DayStepper label="چند روز قبل از مهلت یادآوری شود؟" max={15} {...bind('remind_days')} error={errors.remind_days} />
-        <p className="small muted mb-0">بدهکارها قبل از مهلت و روز بعد از آن پیامک و اعلان می‌گیرند.</p>
+        <p className="small muted mb-0">بدهکارها قبل از مهلت و روز بعد از آن {has(data.building, 'sms') ? 'پیامک و اعلان' : 'اعلان داخل سایت (پیامک در پلن این ساختمان نیست)'} می‌گیرند.</p>
       </section>
       <section className="card p-3 mb-3">
         <h2 className="h6 fw-bold">شارژ ماهانه‌ی خودکار</h2>
+        {!has(data.building, 'auto_charge') && (
+          <PlanNote>{data.auto_charge_amount ? 'شارژ خودکار در پلن این ساختمان فعال نیست و فعلاً ثبت نمی‌شود.' : 'شارژ خودکار در پلن این ساختمان فعال نیست.'}</PlanNote>
+        )}
+        {(has(data.building, 'auto_charge') || data.auto_charge_amount > 0) && <>
         <p className="small muted">یک بار تعیین کنید تا هر ماه خودش ثبت شود. واحد با ضریب ۲ دو برابر می‌دهد. برای خاموش کردن، مبلغ را خالی بگذارید.</p>
         <MoneyField label="شارژ هر واحد در ماه" {...bind('auto_charge_amount')} />
         {errors.auto_charge_amount && <p className="small text-danger">{errors.auto_charge_amount}</p>}
         <MonthDayPicker label="روز ثبت شارژ در هر ماه" clear="انتخاب نشده" {...bind('auto_charge_day')} error={errors.auto_charge_day} />
-        {next && <p className="small fw-bold mb-0">ثبت بعدی: {date(noon(next))}</p>}
+        {next && has(data.building, 'auto_charge') && <p className="small fw-bold mb-0">ثبت بعدی: {date(noon(next))}</p>}
+        </>}
       </section>
       <section className="card p-3 mb-3">
         <h2 className="h6 fw-bold">موجودی صندوق در شروع</h2>

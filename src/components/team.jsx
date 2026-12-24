@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { faText } from '../lib/format'
 import { useApi } from '../lib/hooks'
+import { has, PlanNote } from './plan'
 import { Field, useConfirm, useToast } from './ui'
 
 export default function Team({ buildingId }) {
@@ -46,7 +47,10 @@ export default function Team({ buildingId }) {
     <>
       <section className="card p-3 mt-4">
         <h2 className="h6 fw-bold">معاون ساختمان</h2>
-        {data.people.length === 0 ? <p className="muted mb-0">بعد از اینکه یکی از ساکنین وارد سامانه شد، می‌توانید او را انتخاب کنید.</p> : (
+        {!has(data.building, 'deputy') && (
+          <PlanNote>{data.deputy ? 'معاون در پلن این ساختمان فعال نیست؛ معاون فعلی فقط می‌تواند ببیند.' : 'انتخاب معاون در پلن این ساختمان فعال نیست.'}</PlanNote>
+        )}
+        {!has(data.building, 'deputy') && !data.deputy ? null : data.people.length === 0 ? <p className="muted mb-0">بعد از اینکه یکی از ساکنین وارد سامانه شد، می‌توانید او را انتخاب کنید.</p> : (
           <>
             <p className="small muted">معاون هزینه، پرداخت، واحد و تعمیرات را مثل شما ثبت می‌کند؛ ولی کارت واریز، مانده‌ی قبلی، مدیریت و حساب واحد خودش دست شما می‌ماند.</p>
             <Field label="معاون" options={options('ندارد')} value={data.deputy ? String(data.deputy.id) : ''}

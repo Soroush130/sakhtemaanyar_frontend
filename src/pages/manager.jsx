@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
+import { BadgeCheck, BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, fa, faText, latin, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
+import { has, PlanNote } from '../components/plan'
 import { AddUnits, InviteResident, SeatModal } from '../components/units'
 import { RejectModal } from '../components/money'
 import { CostDetail, CostModal, CostRow } from './costs'
@@ -20,6 +21,7 @@ export const managerLinks = (id) => [
   [`/buildings/${id}/report`, 'گزارش', BarChart3],
   [`/buildings/${id}/memberships`, 'عضویت‌ها', UserPlus],
   [`/buildings/${id}/settings`, 'کارت و شارژ', CreditCard],
+  [`/buildings/${id}/subscription`, 'اشتراک', BadgeCheck],
 ]
 
 /** Top bar + data loading shared by the manager pages. */
@@ -29,7 +31,18 @@ export function ManagerPage({ title, home, state, children }) {
   return (
     <>
       <TopBar title={state.data?.building.name} subtitle="مدیریت ساختمان" heading={home ? undefined : title} links={managerLinks(buildingId)} />
-      <main className="page"><Load state={state}>{children}</Load></main>
+      <main className="page">
+        <Load state={state}>
+          {(data) => (
+            <>
+              {data.building?.locked && (
+                <PlanNote>این ساختمان بیشتر از سقف رایگان است. تا خرید پلن فقط می‌توانید اطلاعات را ببینید.</PlanNote>
+              )}
+              {children(data)}
+            </>
+          )}
+        </Load>
+      </main>
     </>
   )
 }
@@ -517,7 +530,7 @@ export function Units() {
                 </table>
               </div>
             )}
-            {editing && <UnitModal unit={editing} onChanged={state.reload} onClose={() => setEditing(null)} onDone={() => { setEditing(null); state.reload() }} />}
+            {editing && <UnitModal unit={editing} building={data.building} onChanged={state.reload} onClose={() => setEditing(null)} onDone={() => { setEditing(null); state.reload() }} />}
             {removing && (
               <Modal title="حذف واحد" onClose={() => setRemoving(null)}>
                 <p>واحد {faText(removing.number)} ({removing.resident}) حذف شود؟</p>
@@ -532,7 +545,7 @@ export function Units() {
   )
 }
 
-function UnitModal({ unit, onClose, onDone, onChanged }) {
+function UnitModal({ unit, building, onClose, onDone, onChanged }) {
   const toast = useToast()
   const confirm = useConfirm()
   const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share),
@@ -593,6 +606,7 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
                    hint="با همین شماره که وارد شود، خودش به این واحد وصل می‌شود." {...bind('phone')} error={errors.phone} />
           </>
         )}
+        {!unit.has_owner && !has(building, 'owner_account') ? <PlanNote>حساب جدای مالک در پلن این ساختمان فعال نیست.</PlanNote> : (
         <More label="واحد اجاره است (مالک جدا دارد)" open={unit.has_owner || !!errors.owner_phone}>
           {unit.owner_linked ? <p className="mb-2">مالک: <b>{unit.owner}</b> <bdi dir="ltr" className="muted">{unit.owner_phone}</bdi></p> : (
             <>
@@ -604,6 +618,7 @@ function UnitModal({ unit, onClose, onDone, onChanged }) {
           )}
           {unit.has_owner && <button type="button" className="btn btn-outline-danger btn-sm" onClick={removeOwner}>حذف مالک</button>}
         </More>
+        )}
         <Submit busy={busy}>ذخیره تغییرات</Submit>
       </form>
       {unit.linked && !unit.is_manager && (

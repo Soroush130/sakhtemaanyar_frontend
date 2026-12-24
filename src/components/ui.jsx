@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { createPortal } from 'react-dom'
 import { CircleAlert, CircleCheck, CircleHelp, Download, Info, TriangleAlert, X } from 'lucide-react'
 import { fa, faText, latin } from '../lib/format'
+import { PlanNote } from './plan'
 
 /* ── Messages: toasts and "are you sure?" ── */
 const ToastContext = createContext(() => {})
@@ -265,6 +266,7 @@ export function Submit({ busy, children, className = 'btn btn-primary w-100', ..
 
 /** Loading and error states of useApi. */
 export function Load({ state, children }) {
+  if (state.error?.status === 402) return <PlanNote className="m-3">{state.error.message}</PlanNote>
   if (state.error) {
     return (
       <div className="alert alert-danger m-3" role="alert">

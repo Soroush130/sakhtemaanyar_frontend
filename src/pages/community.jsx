@@ -6,6 +6,7 @@ import { date, dateTime, faText, jalali, noon } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { JalaliField } from '../components/money'
+import { has, PlanNote } from '../components/plan'
 import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, More, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import { managerLinks } from './manager'
 import { residentLinks, unitLabel } from './resident'
@@ -43,10 +44,11 @@ export function MaintenanceList() {
     <Frame title="درخواست‌های تعمیر" state={state} links={links} manager={manager}>
       {(data) => (
         <>
+          {!has(data.building, 'maintenance') && <PlanNote>ثبت درخواست تعمیر تازه در پلن این ساختمان فعال نیست.</PlanNote>}
           <div className="d-flex gap-2 align-items-start mb-3">
             <Field aria-label="وضعیت" className="flex-grow-1" value={filters.status} options={[['', 'همه وضعیت‌ها'], ...STATUSES]}
                    onChange={(status) => setFilters({ status, page: 1 })} />
-            {!manager && <button type="button" className="btn btn-primary text-nowrap" onClick={() => setCreating(true)}>خبر خرابی</button>}
+            {!manager && has(data.building, 'maintenance') && <button type="button" className="btn btn-primary text-nowrap" onClick={() => setCreating(true)}>خبر خرابی</button>}
           </div>
           {data.requests.length === 0 && <Empty>درخواستی در این دسته وجود ندارد.</Empty>}
           {data.requests.map((r) => (
@@ -165,7 +167,9 @@ export function Events() {
     <Frame title="رویدادها و جلسات" state={state} links={links} manager={manager}>
       {(data) => (
         <>
-          {manager && <button type="button" className="btn btn-primary mb-3" onClick={() => setEditing({})}>رویداد جدید</button>}
+          {manager && (has(data.building, 'events')
+            ? <button type="button" className="btn btn-primary mb-3" onClick={() => setEditing({})}>رویداد جدید</button>
+            : <PlanNote>ثبت رویداد تازه در پلن این ساختمان فعال نیست.</PlanNote>)}
           {data.events.length === 0 && <Empty>{manager ? 'اولین رویداد را ثبت کنید تا ساکنین مطلع شوند.' : 'رویدادی برای نمایش نیست.'}</Empty>}
           {data.events.map((e) => (
             <article key={e.id} className="card p-3 mb-2">

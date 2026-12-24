@@ -381,3 +381,26 @@ dialog.sheet.viewer { width: min(760px, calc(100vw - 1rem)); }
 .viewer video, .viewer img { display: block; width: 100%; height: auto; max-height: none; border-radius: 10px; margin-bottom: .5rem; background: #eadbca; }
 .viewer video { max-height: 70vh; background: #000; }
 .viewer img[loading="lazy"] { min-height: 200px; border: 1px solid #e0cdb9; }
+
+/* ── Plans: each card is crowned with its own colour, like the arch of a window ── */
+.plan-bronze { --plan: #a5673f; --plan-soft: #f3ddcc; }
+.plan-silver { --plan: #7d8288; --plan-soft: #e7e8ea; }
+.plan-gold { --plan: #b8862b; --plan-soft: #f8e8c6; }
+.plan-brick { --plan: var(--sy-brick); --plan-soft: #f1e3d2; }
+.plan-now { border-inline-start: 6px solid var(--plan); }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .9rem; align-items: stretch; }
+.plan-card { display: flex; flex-direction: column; background: var(--sy-paper); border: 1px solid #e0cdb9; border-radius: 28px 28px 16px 16px; overflow: hidden; }
+.plan-card.mine { border: 2px solid var(--plan); }
+.plan-card header { background: var(--plan-soft); border-top: 8px solid var(--plan); padding: .9rem 1rem .6rem; text-align: center; }
+.plan-card h2 { font-size: 1.25rem; font-weight: 800; margin: 0; }
+.plan-card header p { font-size: .85rem; margin: .25rem 0 0; }
+.plan-price { font-size: 1.45rem; font-weight: 800; text-align: center; margin: .8rem 0 .4rem; }
+.plan-card ul { list-style: none; margin: 0 0 1rem; padding: 0 1rem; flex: 1; }
+.plan-card li { display: flex; align-items: flex-start; gap: .5rem; padding: .3rem 0; font-size: .92rem; }
+.plan-card li svg { flex: none; margin-top: .2rem; color: var(--sy-ok-deep); }
+.plan-card li.off { color: var(--sy-muted); }
+.plan-card li.off svg { color: var(--sy-tan); }
+.plan-card > .btn { width: auto !important; margin: 0 1rem 1rem; }
+.plan-card > p.small { padding: 0 1rem; }
+.plan-note { display: flex; align-items: center; gap: .75rem; padding: .75rem .9rem; border: 1.5px dashed #d8c4ae; border-radius: 14px; background: #fdf3e8; }
+.plan-note .menu-window { flex: none; display: grid; place-items: center; width: 34px; height: 40px; border-radius: 18px 18px 5px 5px; background: var(--sy-glow); color: var(--sy-brick-deep); }

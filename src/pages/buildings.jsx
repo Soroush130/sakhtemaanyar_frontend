@@ -58,6 +58,7 @@ export default function SelectBuilding() {
                         <span className="badge text-bg-secondary align-self-start">{roleOf(b)}</span>
                       </div>
                       <span className="muted small">{b.city} · {faText(b.units_count)} واحد</span>
+                      {b.locked && <span className="small fw-bold d-block">نیازمند خرید پلن</span>}
                     </Link>
                   </div>
                 ))}
@@ -142,8 +143,9 @@ function CreateModal({ onClose }) {
   const [values, bind] = useFields({ name: '', city: '', address: '', postal_code: '' })
   const { submit, busy } = useSubmit(async () => {
     const data = await api('/buildings/', { method: 'POST', body: values })
-    toast('ساختمان ثبت شد. حالا همسایه‌ها را دعوت کنید.')
-    navigate(`/buildings/${data.building_id}/manage`)
+    if (data.needs_plan) toast('ساختمان ثبت شد. چون از سقف رایگان بیشتر است، برای کار با آن پلن بخرید.', 'warning')
+    else toast('ساختمان ثبت شد. حالا همسایه‌ها را دعوت کنید.')
+    navigate(`/buildings/${data.building_id}/${data.needs_plan ? 'subscription' : 'manage'}`)
   })
   return (
     <Modal title="ثبت ساختمان جدید" onClose={onClose}>

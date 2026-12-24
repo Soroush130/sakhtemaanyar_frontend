@@ -11,6 +11,7 @@ import Learn from './pages/learn'
 import Costs from './pages/costs'
 import Pay from './pages/pay'
 import Settings from './pages/settings'
+import Subscription from './pages/subscription'
 import Landing from './pages/landing'
 import { Privacy, Terms } from './pages/legal'
 import { ManagerDashboard, Memberships, PaymentHistory, Units } from './pages/manager'
@@ -41,6 +42,7 @@ const PRIVATE = [
   ['/buildings/:buildingId/report', <Report />],
   ['/buildings/:buildingId/costs', <Costs />],
   ['/buildings/:buildingId/settings', <Settings />],
+  ['/buildings/:buildingId/subscription', <Subscription />],
   ['/units/:unitId/pay', <Pay />],
   ['/buildings/:buildingId/maintenance', <MaintenanceList />],
   ['/buildings/:buildingId/events', <Events />],
