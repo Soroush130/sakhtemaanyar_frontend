@@ -1,11 +1,12 @@
 /* Full report of any period, with charts and an Excel file. */
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Download } from 'lucide-react'
+import { Download, Share2 } from 'lucide-react'
 import { date, fa, faText, jalali, toman } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { daysFromNow, JalaliField } from '../components/money'
 import { Chips, Load } from '../components/ui'
+import ShareReport from '../components/share'
 import { ManagerPage } from './manager'
 
 export const PERIODS = [['month', 'این ماه'], ['quarter', '۳ ماه اخیر'], ['year', 'امسال'], ['all', 'از ابتدا'], ['custom', 'دلخواه']]
@@ -29,11 +30,16 @@ export default function Report() {
   const [custom, setCustom] = useState({ from: daysFromNow(-30), to: daysFromNow(0) })
   const query = new URLSearchParams(range(period, custom)).toString()
   const state = useApi(`/buildings/${buildingId}/report/?${query}`)
+  const [sharing, setSharing] = useState(false)
 
   return (
     <ManagerPage title="گزارش مالی" state={{ ...state, data: state.data }}>
       {(data) => (
         <>
+          <button type="button" className="btn btn-primary btn-lg w-100 mb-3" onClick={() => setSharing(true)}>
+            <Share2 size={20} /> فرستادن گزارش در گروه همسایه‌ها
+          </button>
+          {sharing && <ShareReport buildingId={buildingId} onClose={() => setSharing(false)} />}
           <Chips label="بازه گزارش" options={PERIODS} value={period} onChange={setPeriod} />
           {period === 'custom' && (
             <div className="row g-2">
