@@ -125,6 +125,9 @@ export function Login() {
         <Field label="شماره موبایل" numeric placeholder="09123456789" maxLength={13} autoComplete="tel" autoFocus {...bind('phone')} />
         <Submit busy={main.busy}>دریافت کد</Submit>
       </form>
+      <p className="text-center small muted mt-3 mb-0">
+        ورود یعنی <Link to="/terms">قوانین استفاده</Link> و <Link to="/privacy">حریم خصوصی</Link> را پذیرفته‌اید.
+      </p>
     </Screen>
   )
 }

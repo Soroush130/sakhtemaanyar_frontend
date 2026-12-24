@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Bell, CreditCard, FileText, GraduationCap, PieChart, PlayCircle, ShieldCheck, Users } from 'lucide-react'
 import { api } from '../lib/api'
@@ -18,6 +18,10 @@ export default function Landing() {
   const { data } = useApi('/public/landing/')
   const [menu, setMenu] = useState(false)
   const [modal, setModal] = useState(null)
+  // "/#contact" from another page: the sections are only there once the content has arrived
+  useEffect(() => {
+    if (data && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+  }, [data])
   const site = data?.site || {}
 
   return (
@@ -168,6 +172,9 @@ export default function Landing() {
             </div>
           </div>
           <hr className="footer-divider" />
+          <p className="text-center mb-2 d-flex justify-content-center gap-3">
+            <Link to="/terms">قوانین استفاده</Link><Link to="/privacy">حریم خصوصی</Link>
+          </p>
           <p className="text-center mb-0">© {faText(jalali().year)} ساختمون یار — تمامی حقوق محفوظ است.</p>
         </div>
       </footer>

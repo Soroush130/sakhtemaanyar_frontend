@@ -12,6 +12,7 @@ import Costs from './pages/costs'
 import Pay from './pages/pay'
 import Settings from './pages/settings'
 import Landing from './pages/landing'
+import { Privacy, Terms } from './pages/legal'
 import { ManagerDashboard, Memberships, PaymentHistory, Units } from './pages/manager'
 import Report from './pages/report'
 import ResidentDashboard from './pages/resident'
@@ -61,6 +62,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="/panel/*" element={<Suspense fallback={<div className="text-center muted py-5">در حال بارگذاری…</div>}><Panel /></Suspense>} />
         {/* old addresses: signing up and signing in are now the same page */}
         <Route path="/register" element={<Navigate to="/login" replace state={location.state} />} />
