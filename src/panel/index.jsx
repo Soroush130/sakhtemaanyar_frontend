@@ -1,10 +1,10 @@
 /* The admin panel (/panel): its own sign-in, menu and pages. The server enforces every permission. */
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom'
-import { ChevronDown, ChevronLeft, ExternalLink, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { Download, ChevronDown, ChevronLeft, ExternalLink, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { fa, latin } from '../lib/format'
+import { toman, fa, latin } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { Field, Load, Submit, useSubmit } from '../components/ui'
 import ListPage from './list'
@@ -157,6 +157,17 @@ function Home({ sections }) {
               </Link>
             ))}
           </div>
+          {data.market && (
+            <section className="card p-3 mb-4">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h2 className="h6 fw-bold mb-0">حساب بازار خدمات</h2>
+                <a className="btn btn-success" href="/api/panel/market/excel/" download><Download size={16} /> فایل اکسل</a>
+              </div>
+              {data.market.map((m) => (
+                <div key={m.label} className="d-flex justify-content-between gap-2 py-1"><span>{m.label}</span><span className="text-nowrap">{toman(m.amount)}</span></div>
+              ))}
+            </section>
+          )}
           {data.waiting.length > 0 && (
             <section className="card p-3 mb-4">
               <h2 className="h6 fw-bold">منتظر رسیدگی</h2>

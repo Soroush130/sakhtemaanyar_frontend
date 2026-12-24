@@ -8,6 +8,7 @@ import { useApi, useTitle } from '../lib/hooks'
 import { shrink } from '../lib/image'
 import { TopBar } from '../components/layout'
 import { OrderRows } from './orders'
+import { Sales, Wallet } from './wallet'
 import { Chips, Empty, Field, Load, Modal, MoneyField, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
 
 const STATUS_NOTE = {
@@ -45,13 +46,14 @@ export default function Business() {
                   {note}
                   {data.business.status_reason && <span className="d-block fw-bold">دلیل: {data.business.status_reason}</span>}
                 </div>
-                <div className="switch mb-3" role="group" aria-label="بخش‌ها">
-                  {[['list', 'محصولات'], ['orders', 'سفارش‌ها'], ['profile', 'مشخصات']].map(([key, text]) => (
+                <div className="switch switch-many mb-3" role="group" aria-label="بخش‌ها">
+                  {[['list', 'محصولات'], ['orders', 'سفارش‌ها'], ['money', 'پول من'], ['report', 'گزارش'], ['profile', 'مشخصات']].map(([key, text]) => (
                     <button type="button" key={key} aria-current={view === key ? 'page' : undefined} onClick={() => setParams(key === 'list' ? {} : { view: key })}>{text}</button>
                   ))}
                 </div>
                 {view === 'profile' ? <ProfileForm data={data} reload={state.reload} />
-                  : view === 'orders' ? <OrderRows path="/market/business/orders/" /> : <Catalogue />}
+                  : view === 'orders' ? <OrderRows path="/market/business/orders/" />
+                    : view === 'money' ? <Wallet /> : view === 'report' ? <Sales /> : <Catalogue />}
               </>
             )
           }}

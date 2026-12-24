@@ -8,8 +8,9 @@ import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { Empty, Field, Load, Modal, MoneyField, Pager, Submit, useConfirm, useSubmit, useToast } from '../components/ui'
 import { homeFor } from './market'
+import { AccountForm, shownAccount } from './wallet'
 
-const TONE = { requested: 'warning', awaiting: 'warning', paid: 'progress', done: 'progress', disputed: 'danger', completed: 'success', cancelled: 'secondary', refund_due: 'danger' }
+const TONE = { requested: 'warning', awaiting: 'warning', paid: 'progress', done: 'progress', disputed: 'danger', completed: 'success', cancelled: 'secondary', refund_due: 'danger', refunded: 'secondary' }
 export const OrderBadge = ({ order }) => <span className={`badge text-bg-${TONE[order.status]}`}>{order.status_label}</span>
 
 export function OrderRows({ path }) {
@@ -75,6 +76,7 @@ function explain(order) {
     completed: seller ? 'سفارش تمام شد و سهم شما به موجودی اضافه شد.' : 'سفارش تمام شد.',
     cancelled: 'این سفارش لغو شده است.',
     refund_due: seller ? 'سفارش لغو شد و پول به خریدار برمی‌گردد.' : 'سفارش لغو شد. پول شما کامل برگردانده می‌شود.',
+    refunded: seller ? 'سفارش لغو شد و پول به خریدار برگشت.' : 'سفارش لغو شد و پول شما برگشت داده شد.',
   }[order.status]
 }
 
@@ -139,6 +141,20 @@ function OrderView({ order, reload }) {
         <div className="small mt-2">{faText(order.place)}</div>
         {order.note && <p className="mb-0 mt-2" style={{ whiteSpace: 'pre-line' }}>{order.note}</p>}
       </section>
+      {order.refunds?.map((r, i) => (
+        <section className="card p-3" key={i}>
+          <strong>برگشت {toman(r.amount)}: {r.status_label}</strong>
+          {r.tracking && <span className="small">پیگیری {faText(r.tracking)}</span>}
+          {r.receipt && <a href={r.receipt} target="_blank" rel="noreferrer">دیدن رسید واریز</a>}
+          {r.status === 'due' && r.account && <bdi dir="ltr" className="text-end">{faText(shownAccount(r.account))}</bdi>}
+        </section>
+      ))}
+      {can('refund-account') && (
+        <section className="card p-3">
+          <h2 className="h6 fw-bold">{order.refunds.some((r) => r.account) ? 'تغییر حساب' : 'پول به کدام حساب برگردد؟'}</h2>
+          <AccountForm path={`/market/orders/${order.id}/refund-account/`} method="POST" onDone={reload} />
+        </section>
+      )}
 
       {can('pay') && (order.online
         ? <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={() => run('pay', {})}>پرداخت {toman(order.total)}</button>
