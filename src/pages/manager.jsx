@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
-import { date, fa, faText, toman } from '../lib/format'
+import { date, fa, faText, latin, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
+import { AddUnits, InviteResident, SeatModal } from '../components/units'
 import { RejectModal } from '../components/money'
 import { CostDetail, CostModal, CostRow } from './costs'
 import { Attachments, Badge, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
@@ -59,7 +60,11 @@ export function ManagerDashboard() {
           </div>
           <Waiting data={data} buildingId={buildingId} reload={state.reload} />
           <Facade units={data.units} onPick={(unit) => setModal({ kind: 'unit', unit })} />
-          {data.units.length < 2 && <p className="muted small mt-2 mb-0">هنوز همسایه‌ای عضو نشده. لینک دعوت را برایشان بفرستید.</p>}
+          {data.units.length < 2 && (
+            <Link to={`/buildings/${buildingId}/units?add`} className="alert alert-warning d-block mt-2 mb-0">
+              اول همه‌ی واحدهای ساختمان را اضافه کنید تا هزینه‌ها درست تقسیم شود.
+            </Link>
+          )}
           <Invite code={data.building.join_code} name={data.building.name} />
           <Stats data={data} />
 
@@ -80,7 +85,7 @@ export function ManagerDashboard() {
 
           {modal?.kind === 'cost' && <CostModal buildingId={buildingId} onClose={close} onDone={saved} />}
           {modal?.kind === 'payment' && <PaymentModal buildingId={buildingId} units={data.units} unit={modal.unit} onClose={close} onDone={saved} />}
-          {modal?.kind === 'unit' && <UnitSummary unit={data.units.find((u) => u.id === modal.unit.id) || modal.unit} onChanged={state.reload} onClose={close} onPay={() => setModal({ kind: 'payment', unit: modal.unit })} />}
+          {modal?.kind === 'unit' && <UnitSummary code={data.building.join_code} unit={data.units.find((u) => u.id === modal.unit.id) || modal.unit} onChanged={state.reload} onClose={close} onPay={() => setModal({ kind: 'payment', unit: modal.unit })} />}
           {modal?.kind === 'costDetail' && <CostDetail id={modal.id} onClose={close} onDone={saved} />}
         </>
       )}
@@ -94,15 +99,18 @@ function Waiting({ data, buildingId, reload }) {
   const confirm = useConfirm()
   const [busy, setBusy] = useState(false)
   const [refusing, setRefusing] = useState(null) // the payment being rejected
-  const answer = async (url, status, reason) => {
+  const [seating, setSeating] = useState(null) // the newcomer whose unit is being chosen
+  const free = data.units.filter((u) => !u.linked && u.is_active)
+  const answer = async (url, status, reason, unitId) => {
     if (status === 'rejected' && !reason) {
       if (url.startsWith('/payments/')) return setRefusing(url)
       if (!await confirm({ title: 'این درخواست رد شود؟', ok: 'بله، رد کن', danger: true })) return
     }
     setBusy(true)
     try {
-      await api(url, { method: 'PATCH', body: { status, reason } })
+      await api(url, { method: 'PATCH', body: { status, reason, unit_id: unitId } })
       setRefusing(null)
+      setSeating(null)
       toast(status === 'approved' ? 'تأیید شد.' : 'رد شد.')
       reload()
     } catch (e) {
@@ -113,7 +121,7 @@ function Waiting({ data, buildingId, reload }) {
   }
   const items = [
     ...data.join_requests.map((r) => ({
-      key: `j${r.id}`, url: `/memberships/${r.id}/`, title: `${r.user_name} می‌خواهد عضو شود`,
+      key: `j${r.id}`, url: `/memberships/${r.id}/`, join: r, title: `${r.user_name} می‌خواهد عضو شود`,
       detail: [r.unit_number !== null && `واحد ${faText(r.unit_number)}`, <bdi key="p">{faText(r.user_phone)}</bdi>, r.message]
         .filter(Boolean).flatMap((part, i) => (i ? [' · ', part] : [part])),
     })),
@@ -134,7 +142,7 @@ function Waiting({ data, buildingId, reload }) {
             {item.payment?.files_count > 0 && <ReceiptLink id={item.payment.id} />}
           </div>
           <div className="actions">
-            <button type="button" className="btn btn-success" disabled={busy} onClick={() => answer(item.url, 'approved')}>تأیید</button>
+            <button type="button" className="btn btn-success" disabled={busy} onClick={() => (item.join && item.join.unit_number === null && free.length ? setSeating(item) : answer(item.url, 'approved'))}>تأیید</button>
             <button type="button" className="btn btn-outline-danger" disabled={busy} onClick={() => answer(item.url, 'rejected')}>رد</button>
           </div>
         </div>
@@ -143,6 +151,8 @@ function Waiting({ data, buildingId, reload }) {
         <Link to={`/buildings/${buildingId}/maintenance`} className="border-top pt-2 fw-bold d-block">{fa(data.open_requests)} درخواست تعمیر باز است</Link>
       )}
       {refusing && <RejectModal onClose={() => setRefusing(null)} onSend={(reason) => answer(refusing, 'rejected', reason)} />}
+      {seating && <SeatModal name={seating.join.user_name} freeUnits={free} onClose={() => setSeating(null)}
+                             onChoose={(unitId) => answer(seating.url, 'approved', undefined, unitId)} />}
     </section>
   )
 }
@@ -240,7 +250,7 @@ function PreviousCosts({ unitId, onChanged }) {
   )
 }
 
-function UnitSummary({ unit, onClose, onPay, onChanged }) {
+function UnitSummary({ unit, code, onClose, onPay, onChanged }) {
   return (
     <Modal title={`واحد ${faText(unit.number)} — ${unit.resident}`} onClose={onClose}>
       {unit.is_manager ? (
@@ -253,7 +263,8 @@ function UnitSummary({ unit, onClose, onPay, onChanged }) {
           <PreviousCosts unitId={unit.id} onChanged={onChanged} />
           <div className="d-grid gap-2">
             <button type="button" className="btn btn-primary btn-lg" onClick={onPay}>ثبت دریافت پول</button>
-            <a className="btn btn-outline-primary btn-lg" href={`tel:${unit.phone}`}><Phone size={18} /> تماس</a>
+            {unit.phone && <a className="btn btn-outline-primary btn-lg" href={`tel:${unit.phone}`}><Phone size={18} /> تماس</a>}
+            {!unit.linked && <InviteResident unit={unit} code={code} className="btn btn-outline-primary btn-lg" />}
           </div>
         </>
       )}
@@ -442,6 +453,8 @@ export function Units() {
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null)
   const [removing, setRemoving] = useState(null)
+  const [params] = useSearchParams()
+  const [adding, setAdding] = useState(params.has('add'))
 
   const call = async (id, options, message) => {
     try {
@@ -456,9 +469,12 @@ export function Units() {
   return (
     <ManagerPage title="مدیریت واحدها" state={state}>
       {(data) => {
-        const list = data.units.filter((u) => u.resident.includes(query) || String(u.number).includes(query))
+        const wanted = latin(query.trim())
+        const list = data.units.filter((u) => u.resident.includes(query.trim()) || String(u.number).includes(wanted) || (wanted && u.phone.includes(wanted)))
         return (
           <>
+            <button type="button" className="btn btn-primary btn-lg w-100 mb-3" onClick={() => setAdding(true)}>افزودن واحدها</button>
+            {adding && <AddUnits buildingId={buildingId} units={data.units} onClose={() => setAdding(false)} onDone={() => { setAdding(false); state.reload() }} />}
             <Field placeholder="جستجوی نام ساکن یا شماره واحد" aria-label="جستجو" value={query} onChange={setQuery} />
             {list.length === 0 ? <Empty>واحدی پیدا نشد.</Empty> : (
               <div className="card p-3 table-responsive">
@@ -467,7 +483,15 @@ export function Units() {
                   <tbody>
                     {list.map((u) => (
                       <tr key={u.id}>
-                        <td data-label="واحد">{faText(u.number)}</td><td data-label="طبقه">{faText(u.floor)}</td><td data-label="ساکن">{u.resident}</td><td data-label="تماس" dir="ltr">{u.phone}</td><td data-label="ضریب سهم">{fa(u.share)}</td>
+                        <td data-label="واحد">{faText(u.number)}</td><td data-label="طبقه">{faText(u.floor)}</td><td data-label="ساکن">
+                          <span>{u.resident}</span>{' '}
+                          {!u.linked && (
+                            <>
+                              {(u.phone || u.name) && <span className="badge text-bg-warning">ثبت‌نام نکرده</span>}{' '}
+                              <InviteResident unit={u} code={data.building.join_code} className="btn btn-link btn-sm p-0" />
+                            </>
+                          )}
+                        </td><td data-label="تماس" dir="ltr">{u.phone || '—'}</td><td data-label="ضریب سهم">{fa(u.share)}</td>
                         <td data-label="وضعیت">
                           <button type="button" className={`btn btn-sm ${u.is_active ? 'btn-success' : 'btn-secondary'}`} title="تغییر وضعیت"
                                   onClick={() => call(u.id, { method: 'PATCH', body: { is_active: !u.is_active } }, u.is_active ? 'واحد غیرفعال شد. بدهی قبلی‌اش سر جایش است.' : 'واحد فعال شد.')}>
@@ -501,20 +525,43 @@ export function Units() {
 
 function UnitModal({ unit, onClose, onDone, onChanged }) {
   const toast = useToast()
-  const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share) })
+  const confirm = useConfirm()
+  const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share),
+    ...(!unit.linked && { name: unit.name, phone: unit.phone }) })
   const { submit, busy, errors } = useSubmit(async () => {
     await api(`/units/${unit.id}/`, { method: 'PATCH', body: values })
     toast('تغییرات ذخیره شد.')
     onDone()
   })
+  const disconnect = async () => {
+    if (!await confirm({ title: `اتصال ${unit.resident} قطع شود؟`, ok: 'بله، قطع کن', danger: true,
+      text: 'دسترسی این شخص به واحد بسته می‌شود. خود واحد و بدهی‌اش سر جایش می‌ماند.' })) return
+    try {
+      await api(`/units/${unit.id}/`, { method: 'PATCH', body: { disconnect: true } })
+      toast('اتصال قطع شد.')
+      onDone()
+    } catch (e) {
+      toast(e.message, true)
+    }
+  }
   return (
     <Modal title={`ویرایش واحد ${faText(unit.number)}`} onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="شماره واحد" numeric required {...bind('number')} error={errors.number} />
         <Field label="طبقه" numeric required {...bind('floor')} error={errors.floor} />
         <Field label="ضریب سهم" numeric required hint="عدد صحیح، حداقل ۱. تغییر آن فقط روی هزینه‌های بعدی اثر دارد." {...bind('share')} error={errors.share} />
+        {!unit.linked && (
+          <>
+            <Field label="نام ساکن (اختیاری)" maxLength={100} {...bind('name')} />
+            <Field label="موبایل ساکن (اختیاری)" numeric maxLength={13} placeholder="09123456789"
+                   hint="با همین شماره که وارد شود، خودش به این واحد وصل می‌شود." {...bind('phone')} error={errors.phone} />
+          </>
+        )}
         <Submit busy={busy}>ذخیره تغییرات</Submit>
       </form>
+      {unit.linked && !unit.is_manager && (
+        <button type="button" className="btn btn-outline-danger w-100 mt-2" onClick={disconnect}>قطع اتصال ساکن از این واحد</button>
+      )}
       <PreviousCosts unitId={unit.id} onChanged={onChanged} />
     </Modal>
   )
@@ -526,10 +573,16 @@ export function Memberships() {
   const state = useApi(`/buildings/${buildingId}/memberships/`)
   const toast = useToast()
   const navigate = useNavigate()
-  const change = async (id, status) => {
+  const [seating, setSeating] = useState(null)
+  const confirm = useConfirm()
+  const reject = async (id) => {
+    if (await confirm({ title: 'این درخواست رد شود؟', ok: 'بله، رد کن', danger: true })) change(id, 'rejected')
+  }
+  const change = async (id, status, unitId) => {
     try {
-      const data = await api(`/memberships/${id}/`, { method: 'PATCH', body: { status } })
+      const data = await api(`/memberships/${id}/`, { method: 'PATCH', body: { status, unit_id: unitId } })
       toast(data.message)
+      setSeating(null)
       state.reload()
     } catch (e) {
       toast(e.message, true)
@@ -557,12 +610,15 @@ export function Memberships() {
                   <td data-label="پیام" className="text-wrap">{r.message || '—'}</td>
                   <td data-label="تاریخ">{date(r.created_at)}</td>
                   <td data-label="وضعیت">
-                    <Badge code={r.status}>{r.status_label}</Badge> <Answer status={r.status} onChange={(status) => change(r.id, status)} />
+                    <Badge code={r.status}>{r.status_label}</Badge> <Answer status={r.status} onReject={() => reject(r.id)}
+                      onChange={(status) => (status === 'approved' && r.unit_number === null && data.free_units.length ? setSeating(r) : change(r.id, status))} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {seating && <SeatModal name={seating.user_name} freeUnits={data.free_units} onClose={() => setSeating(null)}
+                                 onChoose={(unitId) => change(seating.id, 'approved', unitId)} />}
         </div>
       ))}
     </ManagerPage>

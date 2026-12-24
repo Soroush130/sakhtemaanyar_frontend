@@ -171,7 +171,7 @@ export function MoneyField({ label, value, onChange, ...props }) {
       <span className="form-label d-block">{label}</span>
       <span className="money">
         <input className="form-control" inputMode="numeric" dir="ltr" value={value ? fa(Number(value)) : ''}
-               onChange={(e) => onChange(latin(e.target.value).replace(/\D/g, '').slice(0, 9))} {...props} />
+               onChange={(e) => onChange(latin(e.target.value).replace(/\D/g, '').slice(0, 11))} {...props} />
         <span>تومان</span>
       </span>
     </label>
