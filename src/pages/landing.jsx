@@ -35,6 +35,7 @@ export default function Landing() {
           <div className={`collapse navbar-collapse${menu ? ' show' : ''}`}>
             <ul className="navbar-nav me-auto">
               {SECTIONS.map(([id, label]) => <li key={id} className="nav-item"><a className="nav-link" href={`#${id}`} onClick={() => setMenu(false)}>{label}</a></li>)}
+              <li className="nav-item"><a className="nav-link" href="/about.html">درباره ما</a></li>
             </ul>
             <div className="d-flex gap-2 py-2">
               {user ? <Link className="btn btn-teal-solid" to="/buildings">داشبورد</Link> : (
@@ -177,7 +178,7 @@ export default function Landing() {
           </div>
           <hr className="footer-divider" />
           <p className="text-center mb-2 d-flex justify-content-center gap-3">
-            <Link to="/terms">قوانین استفاده</Link><Link to="/privacy">حریم خصوصی</Link>
+            <a href="/about.html">درباره ما</a><Link to="/terms">قوانین استفاده</Link><Link to="/privacy">حریم خصوصی</Link>
           </p>
           <p className="text-center mb-0">© {faText(jalali().year)} ساختمون یار — تمامی حقوق محفوظ است.</p>
         </div>
