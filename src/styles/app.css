@@ -414,3 +414,18 @@ dialog.sheet.viewer { width: min(760px, calc(100vw - 1rem)); }
 
 /* five tabs: let them wrap on a narrow phone */
 .switch.switch-many { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
+
+/* ── Public shop ── */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .75rem; }
+.shop-card { display: flex; flex-direction: column; gap: .2rem; padding: .7rem; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.shop-picture { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: #f1e3d2; color: var(--sy-brick-deep); }
+.shop-picture img { width: 100%; height: 100%; object-fit: cover; }
+.shop-photo { border: 0; padding: 0; aspect-ratio: 4 / 3; }
+.shop-photo img { object-fit: contain; }
+.shop-photo.zoom { aspect-ratio: auto; }
+.shop-photo.zoom img { height: auto; }
+.shop-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 .75rem; }
+.shop-stores { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: .75rem; }
+.shop-specs > div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid #e8d9c8; }
+.shop-specs dt { font-weight: 400; color: var(--sy-muted); }
+.shop-specs dd { margin: 0; font-weight: 600; text-align: end; }

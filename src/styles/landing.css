@@ -5,6 +5,8 @@
 .navbar-brand, .navbar-brand:hover { color: var(--sy-cream); font-weight: 900; font-size: 1.4rem; }
 .landing .nav-link { color: #ebd9c8 !important; font-weight: 500; }
 .landing .nav-link:hover { color: var(--sy-glow) !important; }
+.landing .navbar .dropdown-toggle { text-decoration: none; }
+.landing .navbar .dropdown-menu { right: 0; left: auto; }
 .landing .navbar-toggler { border-color: rgba(244,232,218,.4); }
 .landing .navbar-toggler-icon { filter: invert(1) sepia(.3); }
 

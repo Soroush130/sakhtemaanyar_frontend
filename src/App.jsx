@@ -6,6 +6,7 @@ import { Notifications, Profile } from './pages/account'
 import Business from './pages/business'
 import Market, { Seller } from './pages/market'
 import Orders, { OrderPage } from './pages/orders'
+import { ShopProduct, ShopProducts, ShopStore, ShopStores } from './pages/shop'
 import { Login } from './pages/auth'
 import SelectBuilding from './pages/buildings'
 import { Events, MaintenanceDetail, MaintenanceList } from './pages/community'
@@ -74,6 +75,10 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/shop" element={<ShopProducts />} />
+        <Route path="/shop/stores" element={<ShopStores />} />
+        <Route path="/shop/stores/:businessId" element={<ShopStore key={location.pathname} />} />
+        <Route path="/shop/products/:listingId" element={<ShopProduct key={location.pathname} />} />
         <Route path="/panel/*" element={<Suspense fallback={<div className="text-center muted py-5">در حال بارگذاری…</div>}><Panel /></Suspense>} />
         {/* old addresses: signing up and signing in are now the same page */}
         <Route path="/register" element={<Navigate to="/login" replace state={location.state} />} />

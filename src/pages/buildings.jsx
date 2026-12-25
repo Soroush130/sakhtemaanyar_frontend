@@ -68,6 +68,7 @@ export default function SelectBuilding() {
                 <button type="button" className="btn btn-outline-primary" onClick={() => setModal('create')}>ثبت ساختمان جدید (مدیریت)</button>
               </div>
               <p className="small text-center">
+                <Link to="/shop" className="d-block mb-2">خرید از فروشگاه و خدمات</Link>
                 فروشگاه لوازم ساختمانی یا شرکت خدماتی دارید؟ <Link to="/business" className="fw-bold">کسب‌وکارتان را رایگان ثبت کنید</Link>
               </p>
               {data.requests.length > 0 && (

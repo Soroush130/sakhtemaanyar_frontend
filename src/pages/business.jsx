@@ -1,12 +1,13 @@
 /* A business's own page: registering, its catalogue and what customers see about it. */
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ImagePlus, Package, Plus, Wrench } from 'lucide-react'
+import { ImagePlus, Package, Plus, Trash2, Wrench } from 'lucide-react'
 import { api } from '../lib/api'
-import { fa, faText, latin, toman } from '../lib/format'
+import { fa, faText, latin } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { shrink } from '../lib/image'
 import { TopBar } from '../components/layout'
+import { priceText } from './market'
 import { OrderRows } from './orders'
 import { Sales, Wallet } from './wallet'
 import { Chips, Empty, Field, Load, Modal, MoneyField, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
@@ -115,8 +116,6 @@ function ProfileForm({ data, reload }) {
   )
 }
 
-const priceText = (item) => (item.price === null ? 'قیمت پس از بررسی' : `${toman(item.price)}${item.unit ? ` / ${item.unit}` : ''}`)
-
 function Catalogue() {
   const state = useApi('/market/business/listings/')
   const [editing, setEditing] = useState(null) // an item, or {} for a new one
@@ -137,29 +136,35 @@ function Catalogue() {
                 <strong className="d-block">{item.title}</strong>
                 <span className="small muted">{item.kind === 'service' ? 'خدمت' : 'محصول'}</span>
                 <span className="d-block">{priceText(item)}</span>
+                {item.stock !== null && <span className={`small d-block ${item.stock ? 'muted' : 'text-danger'}`}>{item.stock ? `موجودی: ${fa(item.stock)}` : 'تمام شده'}</span>}
                 {item.is_blocked && <span className="small text-danger d-block">مدیر سایت این مورد را مسدود کرده است.</span>}
                 {!item.is_active && <span className="small muted d-block">پنهان از مشتری</span>}
               </span>
             </button>
           ))}
-          {editing && <ListingModal item={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); state.reload() }} />}
+          {editing && <ListingModal all={data.listings} item={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); state.reload() }} />}
         </>
       )}
     </Load>
   )
 }
 
-function ListingModal({ item, onClose, onDone }) {
+function ListingModal({ item, all, onClose, onDone }) {
   const toast = useToast()
   const confirm = useConfirm()
   const [values, bind] = useFields({
     kind: item.kind || 'product', title: item.title || '', price: item.price ? String(item.price) : '',
     unit: item.unit || '', description: item.description || '', is_active: item.is_active ?? true,
+    group: item.group || '', brand: item.brand || '', stock: item.stock == null ? '' : String(item.stock),
   })
+  const [specs, setSpecs] = useState(item.specs?.length ? item.specs : [])
   const [image, setImage] = useState(null)
   const path = item.id ? `/market/business/listings/${item.id}/` : '/market/business/listings/'
   const { submit, busy, errors } = useSubmit(async () => {
-    await api(path, { method: 'POST', body: await post({ ...values, price: latin(values.price) }, 'image', image) })
+    const sent = { ...values, price: latin(values.price), stock: latin(values.stock), specs: JSON.stringify(specs) }
+    // an untouched count is not sent back: something may have been sold while this was open
+    if (item.id && sent.stock === (item.stock == null ? '' : String(item.stock))) delete sent.stock
+    await api(path, { method: 'POST', body: await post(sent, 'image', image) })
     toast('ذخیره شد.')
     onDone()
   })
@@ -182,6 +187,13 @@ function ListingModal({ item, onClose, onDone }) {
         <MoneyField label={service ? 'قیمت (خالی: پس از بررسی اعلام می‌کنم)' : 'قیمت'} {...bind('price')} />
         {errors.price && <p className="text-danger small">{errors.price}</p>}
         <Field label="واحد (اختیاری)" maxLength={20} placeholder={service ? 'هر بار' : 'عدد'} {...bind('unit')} error={errors.unit} />
+        {!service && (
+          <Field label="موجودی (خالی: شمرده نشود)" numeric maxLength={7} placeholder="100" {...bind('stock')} error={errors.stock}
+                 hint="با هر فروش خودکار کم می‌شود؛ صفر یعنی تمام شده." />
+        )}
+        <Suggest label="دسته (اختیاری)" list="groups" options={all.map((i) => i.group)} maxLength={40} placeholder={service ? 'نظافت' : 'لامپ'} {...bind('group')} error={errors.group} />
+        {!service && <Suggest label="برند (اختیاری)" list="brands" options={all.map((i) => i.brand)} maxLength={40} {...bind('brand')} error={errors.brand} />}
+        <Specs rows={specs} onChange={setSpecs} all={all} group={values.group} error={errors.specs} />
         <Field label="توضیح (اختیاری)" textarea maxLength={1000} {...bind('description')} error={errors.description} />
         <PictureField label="عکس" current={item.image} file={image} onChange={setImage} />
         {item.id && (
@@ -191,5 +203,42 @@ function ListingModal({ item, onClose, onDone }) {
       </form>
       {item.id && <button type="button" className="btn btn-outline-danger w-100 mt-2" onClick={remove}>حذف</button>}
     </Modal>
+  )
+}
+
+const unique = (values) => [...new Set(values.filter(Boolean))].sort()
+
+/** A text field that offers what this shop has written before. */
+function Suggest({ list, options, ...props }) {
+  return (
+    <>
+      <Field list={`suggest-${list}`} autoComplete="off" {...props} />
+      <datalist id={`suggest-${list}`}>{unique(options).map((o) => <option key={o} value={o} />)}</datalist>
+    </>
+  )
+}
+
+/** Whatever describes this thing, each as a name and a value the seller chooses. */
+function Specs({ rows, onChange, all, group, error }) {
+  // names already used for this sort of thing come first
+  const alike = all.filter((i) => !group || i.group === group).flatMap((i) => i.specs)
+  const set = (at, part, text) => onChange(rows.map((row, i) => (i === at ? row.map((v, p) => (p === part ? text : v)) : row)))
+  return (
+    <div className="mb-3">
+      <span className="form-label d-block">مشخصات (اختیاری)</span>
+      {rows.map(([name, value], at) => (
+        <div className="d-flex gap-2 mb-2" key={at}>
+          <input className="form-control" aria-label="نام مشخصه" placeholder="رنگ نور" maxLength={30} list="suggest-spec-names"
+                 value={name} onChange={(e) => set(at, 0, e.target.value)} />
+          <input className="form-control" aria-label="مقدار مشخصه" placeholder="آفتابی" maxLength={80} list={`suggest-spec-${at}`}
+                 value={value} onChange={(e) => set(at, 1, e.target.value)} />
+          <datalist id={`suggest-spec-${at}`}>{unique(all.flatMap((i) => i.specs).filter(([n]) => n === name).map(([, v]) => v)).map((v) => <option key={v} value={v} />)}</datalist>
+          <button type="button" className="btn btn-outline-danger" aria-label={`حذف ${name || 'مشخصه'}`} onClick={() => onChange(rows.filter((_, i) => i !== at))}><Trash2 size={16} /></button>
+        </div>
+      ))}
+      <datalist id="suggest-spec-names">{unique(alike.map(([n]) => n)).map((n) => <option key={n} value={n} />)}</datalist>
+      {rows.length < 20 && <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onChange([...rows, ['', '']])}><Plus size={16} /> افزودن مشخصه</button>}
+      {error && <span className="invalid-feedback d-block">{error}</span>}
+    </div>
   )
 }

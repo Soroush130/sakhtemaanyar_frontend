@@ -5,6 +5,7 @@ import { ClipboardList, Minus, Package, Phone, Plus, Store, Wrench } from 'lucid
 import { api } from '../lib/api'
 import { fa, faText, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
+import { useGuest } from '../components/checkout'
 import { TopBar } from '../components/layout'
 import { Chips, Empty, Field, Load, Submit, useSubmit, useToast } from '../components/ui'
 
@@ -18,6 +19,13 @@ export function homeFor(key) {
 
 const keep = (key) => (key ? `?for=${key}` : '')
 
+export const priceText = (item) => (item.price === null ? 'قیمت پس از بررسی' : `${toman(item.price)}${item.unit ? ` / ${item.unit}` : ''}`)
+
+export function StockNote({ item }) {
+  if (item.stock === null) return null
+  return <span className={`small d-block ${item.stock ? 'muted' : 'text-danger fw-bold'}`}>{item.stock ? `موجودی: ${fa(item.stock)} ${item.unit}` : 'ناموجود'}</span>
+}
+
 export default function Market() {
   useTitle('بازار خدمات')
   const [params] = useSearchParams()
@@ -30,6 +38,7 @@ export default function Market() {
       <TopBar title="بازار خدمات" subtitle="لوازم و خدمات ساختمان" back={homeFor(place)} />
       <main className="page page-narrow">
         <Link to={`/orders${keep(place)}`} className="btn btn-outline-primary w-100 mb-3"><ClipboardList size={18} /> سفارش‌های من</Link>
+        <Link to="/shop" className="btn btn-outline-primary w-100 mb-3"><Package size={18} /> همه‌ی محصولات و خدمات، با فیلتر</Link>
         <Field aria-label="جستجو" placeholder="دنبال چه می‌گردید؟ مثلاً نظافت" value={q} onChange={setQ} />
         <Load state={state}>
           {(data) => (
@@ -70,26 +79,30 @@ export function Seller() {
   )
 }
 
-function Basket({ data, initial, reload }) {
+export function Basket({ data, initial, item, reload }) {
   const navigate = useNavigate()
   const toast = useToast()
   const { seller, listings, places } = data
-  const [basket, setBasket] = useState({}) // listing id -> quantity
-  const [where, setWhere] = useState(places.some((p) => p.key === initial) ? initial : places[0]?.key || '')
+  // listing id -> quantity; a visitor who pressed «order» on one thing arrives with it chosen
+  const [basket, setBasket] = useState(() => (listings.some((i) => i.id === item && i.stock !== 0) ? { [item]: 1 } : {}))
+  const [where, setWhere] = useState(places.some((p) => p.key === initial) ? initial : places[0]?.key || 'address')
+  const [to, setTo] = useState({ city: '', address: '' })
+  const guest = useGuest()
   const [note, setNote] = useState('')
   const chosen = listings.filter((i) => basket[i.id])
   const quoted = chosen.some((i) => i.price === null)
   const total = chosen.reduce((sum, i) => sum + (i.price || 0) * basket[i.id], 0)
-  const set = (id, n) => setBasket((b) => ({ ...b, [id]: Math.max(0, Math.min(999, n)) }))
+  const set = (id, n) => setBasket((b) => ({ ...b, [id]: Math.max(0, Math.min(999, listings.find((i) => i.id === id).stock ?? 999, n)) }))
 
   const { submit, busy } = useSubmit(async () => {
     const target = places.find((p) => p.key === where)
-    if (!target) throw new Error('بگویید سفارش برای کجاست.')
+    if (!target && (to.city.trim().length < 2 || to.address.trim().length < 5)) throw new Error('شهر و نشانی کامل را بنویسید.')
+    if (!await guest.signIn()) return
     try {
       const order = await api('/market/orders/', {
         method: 'POST',
         body: {
-          business_id: seller.id, building_id: target.building_id, unit_id: target.unit_id, note,
+          business_id: seller.id, ...(target ? { building_id: target.building_id, unit_id: target.unit_id } : to), note,
           total: quoted ? null : total, lines: chosen.map((i) => ({ listing_id: i.id, quantity: basket[i.id] })),
         },
       })
@@ -115,10 +128,13 @@ function Basket({ data, initial, reload }) {
             : <span className="market-thumb">{i.kind === 'service' ? <Wrench size={24} /> : <Package size={24} />}</span>}
           <span className="flex-grow-1">
             <strong className="d-block">{i.title}</strong>
+            {i.brand && <span className="small muted d-block">{i.brand}</span>}
             {i.description && <span className="small muted d-block">{i.description}</span>}
-            <span className="d-block">{i.price === null ? 'قیمت پس از بررسی' : `${toman(i.price)}${i.unit ? ` / ${i.unit}` : ''}`}</span>
+            <span className="d-block">{priceText(i)}</span>
+            <StockNote item={i} />
+            <Link to={`/shop/products/${i.id}`} className="small">مشخصات کامل</Link>
           </span>
-          {!data.own && (basket[i.id] ? (
+          {!data.own && i.stock !== 0 && (basket[i.id] ? (
             <span className="stepper">
               <button type="button" aria-label={`بیشتر ${i.title}`} onClick={() => set(i.id, basket[i.id] + 1)}><Plus size={18} /></button>
               <b>{fa(basket[i.id])}</b>
@@ -129,14 +145,18 @@ function Basket({ data, initial, reload }) {
       ))}
       {chosen.length > 0 && !data.own && (
         <section className="card p-3 mt-3">
-          {places.length === 0 ? <p className="mb-0">برای سفارش، باید مدیر یا ساکن یک ساختمان باشید.</p> : (
+          {places.length > 0 && <Field label="برای کجا؟" options={[...places.map((p) => [p.key, p.label]), ['address', 'نشانی دیگر']]} value={where} onChange={setWhere} />}
+          {where === 'address' && (
             <>
-              <Field label="برای کجا؟" options={places.map((p) => [p.key, p.label])} value={where} onChange={setWhere} />
-              <Field label={quoted ? 'چه کاری و چه زمانی؟' : 'توضیح (اختیاری)'} textarea maxLength={500} required={quoted} value={note} onChange={setNote} />
-              <p className="h5 fw-bold text-center">{quoted ? 'فروشنده قیمت را اعلام می‌کند' : `جمع: ${toman(total)}`}</p>
-              <Submit busy={busy} className="btn btn-primary btn-lg w-100">{quoted ? 'درخواست قیمت' : 'ثبت سفارش'}</Submit>
+              <Field label="شهر" maxLength={60} required value={to.city} onChange={(city) => setTo((t) => ({ ...t, city }))} />
+              <Field label="نشانی کامل" textarea maxLength={300} required value={to.address} onChange={(address) => setTo((t) => ({ ...t, address }))} />
             </>
           )}
+          <Field label={quoted ? 'چه کاری و چه زمانی؟' : 'توضیح (اختیاری)'} textarea maxLength={500} required={quoted} value={note} onChange={setNote} />
+          {guest.fields}
+          <p className="h5 fw-bold text-center">{quoted ? 'فروشنده قیمت را اعلام می‌کند' : `جمع: ${toman(total)}`}</p>
+          <Submit busy={busy} className="btn btn-primary btn-lg w-100">{guest.fields && !guest.waiting ? 'دریافت کد تأیید' : quoted ? 'درخواست قیمت' : 'ثبت سفارش'}</Submit>
+          {guest.fields && <p className="text-center small muted mt-2 mb-0">ثبت سفارش یعنی <Link to="/terms">قوانین استفاده</Link> و <Link to="/privacy">حریم خصوصی</Link> را پذیرفته‌اید.</p>}
         </section>
       )}
     </form>
