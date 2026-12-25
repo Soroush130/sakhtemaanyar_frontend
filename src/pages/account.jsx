@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { dateTime, faText } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
-import { Badge, Empty, Field, Load, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { useConfirm, Badge, Empty, Field, Load, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 
 const ROLE_NAMES = { manager: 'مدیر', deputy: 'معاون', resident: 'ساکن', owner: 'مالک' }
 /** "ساکن · واحد ۳": one person may have several units in a building. */
@@ -26,8 +26,17 @@ export function Profile() {
 }
 
 function ProfileForms({ data, reload }) {
-  const { setUser } = useAuth()
+  const { setUser, logout } = useAuth()
   const toast = useToast()
+  const confirm = useConfirm()
+  const signOutEverywhere = async () => {
+    if (!await confirm({ title: 'از همه‌ی دستگاه‌ها خارج شوید؟', text: 'همین دستگاه هم خارج می‌شود و باید دوباره با کد وارد شوید.', ok: 'بله، خارج شو', danger: true })) return
+    try {
+      await logout(true) // signed out, the page guard leads to the login page
+    } catch (e) {
+      toast(e.message, true)
+    }
+  }
   const [values, bind] = useFields({ first_name: data.user.first_name, last_name: data.user.last_name })
 
   const save = useSubmit(async () => {
@@ -81,6 +90,7 @@ function ProfileForms({ data, reload }) {
         <Field label="نام خانوادگی" {...bind('last_name')} error={save.errors.last_name} />
         <Submit busy={save.busy}>ذخیره تغییرات</Submit>
       </form>
+      <button type="button" className="btn btn-outline-danger" onClick={signOutEverywhere}>خروج از همه‌ی دستگاه‌ها</button>
     </div>
   )
 }

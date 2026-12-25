@@ -15,15 +15,17 @@ export async function api(path, { method = 'GET', body } = {}) {
   const isForm = body instanceof FormData
   if (body && !isForm) headers['Content-Type'] = 'application/json'
 
-  let response
+  // a stalled connection must not leave a button waiting for ever; files are given longer
+  const signal = AbortSignal.timeout?.(isForm ? 120000 : 30000)
+  let response, data
   try {
     response = await fetch(`/api${path}`, {
-      method, headers, credentials: 'same-origin', body: body && !isForm ? JSON.stringify(body) : body,
+      method, headers, signal, credentials: 'same-origin', body: body && !isForm ? JSON.stringify(body) : body,
     })
+    data = await response.json().catch((e) => { if (signal?.aborted) throw e; return {} })
   } catch {
-    throw new ApiError('ارتباط با سرور برقرار نشد.', 0)
+    throw new ApiError(signal?.aborted ? 'پاسخی نرسید. اینترنت را بررسی کنید و پیش از تکرار، صفحه را تازه کنید.' : 'ارتباط با سرور برقرار نشد.', 0)
   }
-  const data = await response.json().catch(() => ({}))
   if (!response.ok) {
     if (response.status === 403 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('sy:forbidden'))
     throw new ApiError(data.error || 'خطایی رخ داد. دوباره تلاش کنید.', response.status, data.errors)

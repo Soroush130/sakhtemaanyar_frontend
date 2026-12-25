@@ -4,6 +4,11 @@ import { api } from './api'
 const AuthContext = createContext(null)
 export const useAuth = () => useContext(AuthContext)
 
+const dropPush = () => navigator.serviceWorker?.getRegistration()
+  .then((registration) => registration?.pushManager?.getSubscription())
+  .then((subscription) => subscription?.unsubscribe())
+  .catch(() => {})
+
 export function AuthProvider({ children }) {
   const [state, setState] = useState({ ready: false, user: null, vapidKey: '', error: null })
 
@@ -18,8 +23,9 @@ export function AuthProvider({ children }) {
   }, [refresh])
 
   const setUser = useCallback((user) => setState((s) => ({ ...s, user })), [])
-  const logout = useCallback(async () => {
-    await api('/auth/logout/', { method: 'POST' })
+  const logout = useCallback(async (everywhere) => {
+    await api('/auth/logout/', { method: 'POST', body: { everywhere: everywhere === true } })
+    dropPush() // the next person on this device must not get this one's notifications
     setUser(null)
     refresh() // new CSRF token
   }, [refresh, setUser])

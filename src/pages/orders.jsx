@@ -124,7 +124,7 @@ function explain(order) {
       : (seller ? 'رزرو قطعی است. در روز رزرو کار را انجام دهید و بعد «کار انجام شد» بزنید.' : 'رزرو شما قطعی است.'),
     preparing: seller ? 'بعد از فرستادن، «ارسال شد» بزنید.' : 'فروشنده سفارش شما را آماده می‌کند.',
     done: goods ? (seller ? 'منتظر تأیید خریدار. اگر چیزی نگوید، بعد از چند روز خودکار تأیید می‌شود.' : 'سفارش ارسال شد. بعد از تحویل گرفتن تأیید کنید؛ اگر مشکلی بود اعتراض بدهید.')
-      : rest ? (seller ? 'منتظر پرداخت باقی‌مانده توسط مشتری. با پرداخت، سهم شما آزاد می‌شود.' : 'شرکت کار را انجام‌شده اعلام کرد. اگر درست انجام شده، باقی‌مانده را بپردازید؛ وگرنه اعتراض بدهید.')
+      : rest ? (seller ? 'منتظر پرداخت باقی‌مانده توسط مشتری. با پرداخت، سهم شما آزاد می‌شود. اگر نپردازد، مدیر سایت پیگیری می‌کند.' : 'شرکت کار را انجام‌شده اعلام کرد. اگر درست انجام شده، باقی‌مانده را بپردازید؛ وگرنه اعتراض بدهید.')
         : (seller ? 'منتظر تأیید مشتری.' : 'اگر کار درست انجام شده تأیید کنید؛ وگرنه اعتراض بدهید.'),
     disputed: 'اعتراض ثبت شده است. مدیر سایت بررسی می‌کند و پول تا آن موقع نگه داشته می‌شود.',
     completed: seller ? 'سفارش تمام شد و سهم شما به موجودی اضافه شد.' : 'سفارش تمام شد.',
@@ -148,6 +148,18 @@ function Steps({ order }) {
       {names.map((name, i) => <li key={name} className={i < passed ? 'done' : ''} aria-current={i === passed ? 'step' : undefined}>{name}</li>)}
     </ol>
   )
+}
+
+const BACK = {
+  paid: ['success', 'پرداخت انجام شد.'],
+  pending: ['warning', 'هنوز پاسخ بانک نرسیده است. چند دقیقه‌ی دیگر همین صفحه را دوباره باز کنید.'],
+  stray: ['warning', 'پول رسید ولی این سفارش دیگر به آن نیاز نداشت؛ به شما برگردانده می‌شود.'],
+  failed: ['warning', 'پرداختی ثبت نشده است. اگر پولی از حسابتان کم شده، بانک آن را برمی‌گرداند.'],
+}
+
+function BackNote({ result }) {
+  const [tone, text] = BACK[result] || BACK.failed
+  return <p className={`alert alert-${tone} mb-0`}>{text}</p>
 }
 
 export function OrderView({ order, reload }) {
@@ -181,14 +193,12 @@ export function OrderView({ order, reload }) {
     if (stage === 'balance' && !await confirm({ title: 'کار درست انجام شده؟', text: 'با پرداخت باقی‌مانده، کار را تأیید می‌کنید و پول به شرکت می‌رسد. برگشت‌پذیر نیست.', ok: 'بله، پرداخت می‌کنم' })) return
     run('pay', {})
   }
-  const paidNow = params.has('back') && order.paid > 0
+  const back = params.get('back') // how the payment the buyer just returned from ended
   const phone = seller ? order.buyer_phone : order.business.phone
 
   return (
     <div className="d-grid gap-3">
-      {params.has('back') && (paidNow
-        ? <p className="alert alert-success mb-0">پرداخت انجام شد.</p>
-        : <p className="alert alert-warning mb-0">پرداختی ثبت نشده است. اگر پولی از حسابتان کم شده، بانک آن را برمی‌گرداند.</p>)}
+      {back && <BackNote result={back} />}
       <section className="card p-3">
         <Steps order={order} />
         <div className="mb-2"><OrderBadge order={order} /></div>

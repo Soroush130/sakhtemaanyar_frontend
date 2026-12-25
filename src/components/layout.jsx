@@ -116,8 +116,16 @@ function PushButton() {
   const { vapidKey } = useAuth()
   const toast = useToast()
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-  const [ask, setAsk] = useState(supported && Notification.permission === 'default')
-  if (!ask || !vapidKey) return null
+  const [ask, setAsk] = useState(false)
+  useEffect(() => {
+    // offered until this device is subscribed: signing out drops the subscription
+    if (!supported || !vapidKey || Notification.permission === 'denied') return
+    navigator.serviceWorker.getRegistration()
+      .then((registration) => registration?.pushManager.getSubscription())
+      .then((found) => setAsk(found === null))
+      .catch(() => {})
+  }, [supported, vapidKey])
+  if (!ask) return null
 
   const subscribe = async () => {
     try {
@@ -130,7 +138,7 @@ function PushButton() {
         : /Chrome/.test(navigator.userAgent) ? 'chrome' : 'safari'
       await api('/webpush/save_information', {
         method: 'POST',
-        body: { status_type: 'subscribe', subscription: subscription.toJSON(), browser, user_agent: navigator.userAgent, group: null },
+        body: { subscription: subscription.toJSON(), browser },
       })
       toast('اعلان مرورگر فعال شد.')
       setAsk(false)

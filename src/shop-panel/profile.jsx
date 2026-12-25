@@ -49,6 +49,7 @@ export default function ProfileForm({ data, reload }) {
       <p className="alert alert-info">
         ثبت‌نام رایگان است. از هر فروش، {faText(data.commission_percent)} درصد سهم سایت کم می‌شود.
       </p>
+      {b?.status === 'approved' && <p className="small muted">تغییر نام، دسته یا مجوز، فروشگاه را تا تأیید دوباره‌ی مدیر سایت از نمایش خارج می‌کند.</p>}
       <Submit busy={busy} className="btn btn-primary btn-lg w-100">{b ? 'ذخیره' : 'ثبت کسب‌وکار'}</Submit>
     </form>
   )

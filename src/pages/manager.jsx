@@ -675,6 +675,8 @@ export function Memberships() {
                   <td data-label="وضعیت">
                     <Badge code={r.status}>{r.status_label}</Badge> <Answer status={r.status} onReject={() => reject(r.id)}
                       onChange={(status) => (status === 'approved' && r.unit_number === null && data.free_units.length ? setSeating(r) : change(r.id, status))} />
+                    {/* a unit the resident may not take by its number is given to them here */}
+                    {r.needs_details && data.free_units.length > 0 && <button type="button" className="btn btn-link btn-sm p-0 ms-2" onClick={() => setSeating(r)}>تعیین واحد</button>}
                   </td>
                 </tr>
               ))}

@@ -49,6 +49,7 @@ function PayForm({ unitId, data }) {
   const { submit, busy } = useSubmit(async () => {
     if (!Number(amount)) throw new Error('مبلغ را وارد کنید.')
     if (Number(amount) > most) throw new Error(`مبلغ نمی‌تواند از بدهی (${toman(most)}) بیشتر باشد.`)
+    if (!receipt && !tracking.trim()) throw new Error('عکس رسید را بگذارید یا شماره پیگیری را بنویسید.')
     const description = tracking.trim() ? `شماره پیگیری: ${tracking.trim()}` : ''
     await api(`/units/${unitId}/payments/`, {
       method: 'POST', body: formData({ amount, description }, receipt ? [await shrink(receipt)] : []),
@@ -104,7 +105,7 @@ function PayForm({ unitId, data }) {
           <input type="file" accept="image/jpeg,image/png,application/pdf" className="visually-hidden" onChange={(e) => setReceipt(e.target.files[0] || null)} />
         </label>
         <p className="small muted text-break">{receipt ? receipt.name : 'اگر عکس ندارید، شماره پیگیری را بنویسید.'}</p>
-        <Field label="شماره پیگیری (اختیاری)" numeric maxLength={30} value={tracking} onChange={setTracking} />
+        <Field label="شماره پیگیری" numeric maxLength={30} value={tracking} onChange={setTracking} />
         <Submit busy={busy} className="btn btn-primary btn-lg w-100">واریز کردم، ثبت شود</Submit>
       </section>
     </form>

@@ -31,7 +31,7 @@ const ShopPanel = lazy(() => import('./shop-panel'))
 function Private({ children }) {
   const { user } = useAuth()
   const location = useLocation()
-  return user ? children : <Navigate to="/login" replace state={{ from: location.pathname }} />
+  return user ? children : <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
 }
 
 const PRIVATE = [
@@ -63,11 +63,15 @@ const PRIVATE = [
 ]
 
 export default function App() {
-  const { ready, user, error } = useAuth()
+  const { ready, user, error, refresh } = useAuth()
   const location = useLocation()
   if (!ready) return <div className="text-center muted py-5">در حال بارگذاری…</div>
   if (error && !user && location.pathname !== '/') {
-    return <div className="alert alert-danger m-3">{error.message}</div>
+    return (
+      <div className="alert alert-danger m-3" role="alert">
+        {error.message} <button type="button" className="btn btn-sm btn-outline-danger" onClick={refresh}>تلاش دوباره</button>
+      </div>
+    )
   }
   return (
     <>

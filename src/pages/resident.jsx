@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Store, CalendarDays, CreditCard, House, Paperclip, Wrench } from 'lucide-react'
+import { api } from '../lib/api'
 import { date, fa, faText, noon, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { has, PlanNote } from '../components/plan'
-import { Attachments, Badge, Load, Modal } from '../components/ui'
+import { Attachments, Badge, Load, Modal, useConfirm, useToast } from '../components/ui'
 
 /** What the building's plan does not give is left out of the menu. */
 export const residentLinks = (id, building) => [
@@ -20,6 +21,24 @@ export const unitLabel = (unit) => unit && `واحد ${faText(unit.number)} · �
 
 /** What is still to be paid: the debt minus what already waits for the manager. */
 export const stillToPay = (data) => Math.max(Math.round(data.total.owed - data.pending), 0)
+
+/** A manager can join a mobile number to a unit; whoever that is not true of takes it back here. */
+function LeaveUnit({ unitId }) {
+  const confirm = useConfirm()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const leave = async () => {
+    if (!await confirm({ title: 'از این واحد خارج می‌شوید؟', text: 'دیگر هزینه‌ها و پرداخت‌های آن را نمی‌بینید.', ok: 'بله، خارج شوم', danger: true })) return
+    try {
+      const data = await api(`/units/${unitId}/leave/`, { method: 'POST' })
+      toast(data.message)
+      navigate('/buildings?all=1', { replace: true })
+    } catch (e) {
+      toast(e.message, true)
+    }
+  }
+  return <button type="button" className="btn btn-link btn-sm muted" onClick={leave}>این واحد من نیست؛ خروج از واحد</button>
+}
 
 export default function ResidentDashboard() {
   const { unitId } = useParams()
@@ -107,6 +126,7 @@ export default function ResidentDashboard() {
                   {!all && data.costs.length > 5 && <button type="button" className="btn btn-link" onClick={() => setAll(true)}>دیدن بقیه</button>}
                 </section>
                 {data.plan && <p className="small muted text-center mb-0">پلن ساختمان: {data.plan}</p>}
+                {!data.unit.is_manager && <LeaveUnit unitId={unitId} />}
                 {open && <CostView cost={open} onClose={() => setOpen(null)} />}
               </div>
             )

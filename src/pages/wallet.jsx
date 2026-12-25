@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { date, fa, faText, latin, toman } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { PERIODS, range, Trend } from './report'
@@ -16,16 +17,26 @@ export function AccountForm({ path, method, start = {}, onDone }) {
   const [values, bind] = useFields({
     card_number: start.card_number || '', sheba: start.sheba || '', account_owner: start.account_owner || '',
   })
+  const { user } = useAuth()
+  const [code, setCode] = useState('')
+  const [sent, setSent] = useState(null) // the code asked for before an account is changed
   const { submit, busy, errors } = useSubmit(async () => {
-    const result = await api(path, { method, body: values })
-    toast('شماره حساب ذخیره شد.')
-    onDone(result)
+    try {
+      const result = await api(path, { method, body: { ...values, code: latin(code) } })
+      toast('شماره حساب ذخیره شد.')
+      onDone(result)
+    } catch (e) {
+      if (e.errors.code && !sent) setSent(await api('/auth/otp/send/', { method: 'POST', body: { phone: user.phone } }))
+      throw e
+    }
   })
   return (
     <form onSubmit={submit}>
       <Field label="شماره کارت" numeric maxLength={19} dir="ltr" {...bind('card_number')} error={errors.card_number} />
       <Field label="شماره شبا" maxLength={32} dir="ltr" placeholder="IR..." hint="کارت یا شبا، یکی کافی است." {...bind('sheba')} error={errors.sheba} />
       <Field label="نام صاحب حساب" maxLength={80} required {...bind('account_owner')} error={errors.account_owner} />
+      {sent && <Field label="کد پیامک‌شده" numeric autoFocus autoComplete="one-time-code" value={code} onChange={setCode}
+                      hint={sent.dev_code ? `حالت توسعه، کد: ${sent.dev_code}` : undefined} />}
       <Submit busy={busy} className="btn btn-primary btn-lg w-100">ذخیره شماره حساب</Submit>
     </form>
   )
