@@ -8,6 +8,7 @@ import { Field, Load, Modal, Submit, useSubmit, useToast } from '../components/u
 import { Cell, DeleteDialog } from './common'
 import { PanelField } from './fields'
 import { PageHead } from './head'
+import TutorialFiles from './tutorial-files'
 
 export default function RecordPage({ meta }) {
   const { id } = useParams()
@@ -110,6 +111,10 @@ function Record({ meta, data, creating, reload }) {
           {editable && <Submit busy={busy}>ذخیره</Submit>}
         </form>
       )}
+
+      {meta.key === 'tutorial' && (creating
+        ? <p className="alert alert-info m-0">بعد از «ذخیره»، همین‌جا فایل‌ها و لینک‌ها را اضافه کنید.</p>
+        : <TutorialFiles id={data.id} editable={data.can_change} />)}
 
       {!creating && data.readonly.length > 0 && (
         <dl className="card p-3 m-0 facts">

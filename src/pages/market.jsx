@@ -92,7 +92,7 @@ export function Catalogue({ data, place, item }) {
         <span className="small muted">{seller.city}{seller.address && `، ${seller.address}`}</span>
         <a href={`tel:${seller.phone}`} className="fw-bold mt-1"><Phone size={16} /> {faText(seller.phone)}</a>
       </div>
-      {data.own && <p className="alert alert-info">این کسب‌وکار خودتان است؛ مشتری آن را این‌طور می‌بیند. <Link to="/business" className="fw-bold">رفتن به پنل فروشگاه</Link></p>}
+      {data.own && <p className="alert alert-info">این کسب‌وکار خودتان است؛ مشتری آن را این‌طور می‌بیند. <Link to="/business" className="fw-bold">رفتن به پنل کسب‌وکار</Link></p>}
       {listings.length === 0 && <Empty>هنوز چیزی ثبت نشده است.</Empty>}
       {sorted.map((i) => (
         <div key={i.id} className="card market-item listing mb-2">

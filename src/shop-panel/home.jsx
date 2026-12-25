@@ -9,7 +9,7 @@ import { PageHead, sectionIcon } from '../panel/head'
 import { OrderTable } from './orders'
 
 export default function Home({ sections, onChange }) {
-  useTitle('پنل فروشگاه')
+  useTitle('پنل کسب‌وکار')
   const todo = useApi('/market/business/orders/?state=todo')
   const schedule = useApi('/market/business/schedule/')
   const wallet = useApi('/market/business/wallet/')

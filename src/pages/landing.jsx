@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Bell, CreditCard, FileText, GraduationCap, PieChart, PlayCircle, ShieldCheck, Users } from 'lucide-react'
+import { BarChart3, Bell, CreditCard, FileText, GraduationCap, PieChart, PlayCircle, ShieldCheck, Store, Users } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa, faText, jalali } from '../lib/format'
@@ -42,6 +42,7 @@ export default function Landing() {
                 </ul>
               </li>
               {SECTIONS.map(([id, label]) => <li key={id} className="nav-item"><a className="nav-link" href={`#${id}`} onClick={() => setMenu(false)}>{label}</a></li>)}
+              <li className="nav-item"><Link className="nav-link" to="/business"><Store size={16} className="ms-1" /> پنل کسب‌وکار</Link></li>
               <li className="nav-item"><a className="nav-link" href="/about.html">درباره ما</a></li>
             </ul>
             <div className="d-flex gap-2 py-2">
@@ -153,6 +154,7 @@ export default function Landing() {
             <h3 className="fw-bold">آماده شروع هستید؟</h3>
             <p>همین امروز ساختمان خود را هوشمند مدیریت کنید.</p>
             <Link className="btn btn-cta" to="/login">ثبت‌نام رایگان</Link>
+            <p className="mt-3 mb-0">فروشگاه لوازم ساختمانی یا شرکت خدماتی دارید؟ <Link to="/business" className="fw-bold text-reset">ورود به پنل کسب‌وکار</Link></p>
           </div>
         </div>
       </div>
@@ -185,7 +187,7 @@ export default function Landing() {
           </div>
           <hr className="footer-divider" />
           <p className="text-center mb-2 d-flex justify-content-center gap-3">
-            <a href="/about.html">درباره ما</a><Link to="/terms">قوانین استفاده</Link><Link to="/privacy">حریم خصوصی</Link>
+            <a href="/about.html">درباره ما</a><Link to="/business">پنل کسب‌وکار</Link><Link to="/terms">قوانین استفاده</Link><Link to="/privacy">حریم خصوصی</Link>
           </p>
           <p className="text-center mb-0">© {faText(jalali().year)} ساختمون یار — تمامی حقوق محفوظ است.</p>
         </div>

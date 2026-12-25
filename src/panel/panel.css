@@ -76,3 +76,16 @@
 .link-bars { display: flex; align-items: flex-end; gap: 1px; height: 140px; border-bottom: 1px solid #dcc8b0; }
 .link-bars span { flex: 1; display: flex; align-items: flex-end; height: 100%; }
 .link-bars i { display: block; width: 100%; min-height: 1px; background: var(--sy-brick); border-radius: 3px 3px 0 0; }
+
+/* the files of a guide */
+.file-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .75rem; }
+.file-card { display: flex; align-items: center; gap: .9rem; padding: .8rem .9rem; border: 1px solid #e6d5c3; border-radius: 16px; }
+.file-icon { flex: none; display: grid; place-items: center; width: 44px; height: 48px; border-radius: 22px 22px 8px 8px; background: #f6c9a0; color: var(--sy-brick-deep); }
+.file-about { flex: 1; min-width: 0; display: grid; gap: .3rem; }
+.file-about strong { overflow-wrap: anywhere; line-height: 1.7; }
+.file-about small { display: flex; flex-wrap: wrap; gap: .25rem 1rem; color: var(--sy-muted); }
+.file-card .btn { flex: none; }
+.file-drop { display: grid; justify-items: center; gap: .4rem; padding: 1.4rem 1rem; border: 2px dashed #d5b898; border-radius: 16px; text-align: center; cursor: pointer; color: var(--sy-brick-deep); }
+.file-drop:hover, .file-drop:focus-within { background: #fbeede; }
+.file-drop small { color: var(--sy-muted); }
+.file-drop.disabled { cursor: progress; opacity: .7; }

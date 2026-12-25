@@ -135,7 +135,7 @@ test('the manager writes to the whole building', async ({ page }) => {
 test('the site admin reads what a tracked link brought', async ({ page }) => {
   const figures = { clicks: 12, visitors: 9, signups: 3, rate: 33.3, buildings: 1, joins: 0, orders: 2, paid_orders: 1,
     orders_amount: 500000, subscriptions: 0, subscriptions_amount: 0, bots: 4, cost_per_visitor: 1000, cost_per_signup: 3000 }
-  const link = { id: 1, title: 'استوری بهار', url: 'https://sakhtemaanyar.ir/r/abc234', target: '/shop', source: 'instagram',
+  const link = { id: 1, title: 'استوری بهار', url: 'https://sakhtemaanyar.ir/r/abc234?utm_source=instagram', short_url: 'https://sakhtemaanyar.ir/r/abc234', target: '/shop', source: 'instagram',
     medium: 'story', campaign: 'بهار', owner: '', note: '', cost: 9000, active: true }
   const daily = [{ date: '2026-12-24', clicks: 4, signups: 1 }, { date: '2026-12-25', clicks: 8, signups: 2 }]
   await fakeApi(page, {
@@ -150,4 +150,49 @@ test('the site admin reads what a tracked link brought', async ({ page }) => {
   await page.getByRole('link', { name: 'استوری بهار' }).click()
   await expect(page.getByText('علی رضایی')).toBeVisible()
   await expect(page.getByRole('link', { name: 'اکسل' })).toHaveAttribute('href', '/api/panel/links/excel/?link=1&days=30')
+})
+
+test('a guide holds several files and removing one asks first', async ({ page }) => {
+  let deleted = false
+  const item = { id: 7, kind: 'pdf', name: 'راهنمای مدیر.pdf', size: 3000000, pages: 12, link: '', file: '/api/tutorials/items/7/file/', date: '2026-12-25T10:00:00+03:30' }
+  await fakeApi(page, {
+    ...signedIn,
+    'GET /panel/me/': { user: { ...USER, is_superuser: true } },
+    'GET /panel/schema/': { resources: [{ key: 'tutorial', title: 'آموزش‌ها', section: 'آموزش', columns: [], filters: [], actions: [] }] },
+    'GET /panel/r/tutorial/3/': { id: 3, title: 'آموزش‌ها', label: 'پنل کسب و کار', fields: [], values: {}, links: {}, files: {}, readonly: [], related: [], can_change: true, can_delete: true },
+    'GET /panel/r/tutorial/3/files/': { items: [item] },
+    'DELETE /panel/r/tutorial/files/7/': () => { deleted = true; return { message: 'حذف شد.' } },
+  })
+  await page.goto('/panel/r/tutorial/3')
+  await expect(page.getByText('راهنمای مدیر.pdf')).toBeVisible()
+  await page.getByRole('button', { name: 'حذف راهنمای مدیر.pdf' }).click()
+  await page.getByRole('button', { name: 'انصراف' }).click()
+  expect(deleted).toBe(false)
+  await page.getByRole('button', { name: 'حذف راهنمای مدیر.pdf' }).click()
+  await page.getByRole('button', { name: 'بله، پاک شود' }).click()
+  await expect.poll(() => deleted).toBe(true)
+})
+
+test('a business owner gets one tab to a panel of its own', async ({ page }) => {
+  await fakeApi(page, {
+    ...signedIn,
+    'GET /notifications/unread-count/': { count: 0, building: false, shop: { name: 'فروشگاه نمونه', todo: 2 } },
+    'GET /buildings/mine/': { buildings: [], requests: [] },
+    'GET /market/business/': { business: { id: 1, name: 'فروشگاه نمونه', status: 'approved', status_reason: '' } },
+    'GET /tutorials/': { items: [] },
+  })
+  await page.goto('/buildings?all=1')
+  await page.getByRole('link', { name: 'پنل کسب‌وکار' }).first().click()
+  await expect(page).toHaveURL(/\/business$/)
+  await page.goto('/business/learn')
+  await expect(page.getByText('هنوز آموزشی گذاشته نشده است.')).toBeVisible()
+  await expect(page).toHaveURL(/\/business\/learn$/)
+  await expect(page.getByRole('link', { name: 'پنل ساختمان' })).toHaveCount(0)
+})
+
+test('the landing page leads to the business panel', async ({ page }) => {
+  await fakeApi(page, { 'GET /public/landing/': { site: {}, stats: { buildings: 0, units: 0, users: 0 }, features: [], steps: [], testimonials: [] } })
+  await page.goto('/')
+  await page.getByRole('navigation').getByRole('link', { name: 'پنل کسب‌وکار' }).click()
+  await expect(page.getByRole('heading', { name: 'ورود به پنل کسب‌وکار' })).toBeVisible()
 })

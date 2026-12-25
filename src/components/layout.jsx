@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Bell, BellRing, Building2, ClipboardList, GraduationCap, LogOut, Menu, ShoppingBag, ShoppingCart, Store, User } from 'lucide-react'
+import { ArrowRight, Bell, BellRing, Building2, ClipboardList, GraduationCap, LogOut, Menu, ShoppingBag, ShoppingCart, Store, User } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa } from '../lib/format'
@@ -18,8 +18,11 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow, sho
   const [menu, setMenu] = useState(null) // 'account' or 'more'
   const close = () => setMenu(null)
   const signOut = () => logout().then(() => navigate('/login'))
-  const tabs = links.filter((l) => l[3])
-  const rest = links.filter((l) => !l[3])
+  // selling is done in its own panel; here it is one tab, only for somebody who has a business
+  const all = shop && shopButton ? [...links, ['/business', 'پنل کسب‌وکار', Store, true, shop.todo]] : links
+  const tabs = all.filter((l) => l[3])
+  const rest = all.filter((l) => !l[3])
+  const count = (n) => n > 0 && <span className="badge text-bg-danger tab-count">{fa(n)}</span>
   const Title = heading ? 'strong' : 'h1'
 
   useEffect(() => {
@@ -47,17 +50,16 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow, sho
             <User size={20} />
           </button>
         </div>
-        {links.length > 0 && (
+        {all.length > 0 && (
           <nav className="page topbar-tabs d-none d-lg-flex" aria-label="بخش‌ها">
-            {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end><Icon size={17} />{label}</NavLink>)}
+            {all.map(([to, label, Icon, , waiting]) => <NavLink key={to} to={to} end><Icon size={17} />{label}{count(waiting)}</NavLink>)}
           </nav>
         )}
       </header>
-      {shop && shopButton && <ShopDoor shop={shop} narrow={narrow} />}
       {heading && <div className={`page page-heading${narrow ? ' page-narrow' : ''}`}><h1>{heading}</h1></div>}
       {tabs.length > 0 && (
         <nav className="tabbar d-lg-none" aria-label="منوی اصلی">
-          {tabs.map(([to, label, Icon]) => <NavLink key={to} to={to} end><Icon size={24} />{label}</NavLink>)}
+          {tabs.map(([to, label, Icon, , waiting]) => <NavLink key={to} to={to} end aria-label={label}><Icon size={24} />{label.replace('پنل ', '')}{count(waiting)}</NavLink>)}
           {rest.length > 0 && <button type="button" onClick={() => setMenu('more')}><Menu size={24} />بیشتر</button>}
         </nav>
       )}
@@ -71,7 +73,7 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow, sho
       {menu === 'account' && (
         <Modal title="حساب من" onClose={close}>
           <div className="menu-list">
-            {shop && <Link to="/business" onClick={close} className="menu-shop"><Store size={22} />پنل فروشگاه من{shop.todo > 0 && <span className="badge">{fa(shop.todo)}</span>}</Link>}
+            {shop && <Link to="/business" onClick={close} className="menu-shop"><Store size={22} />پنل کسب‌وکار من{shop.todo > 0 && <span className="badge">{fa(shop.todo)}</span>}</Link>}
             <Link to="/profile" onClick={close}><User size={22} />پروفایل من</Link>
             <Link to="/buildings?all=1" onClick={close}><Building2 size={22} />ساختمان‌های من</Link>
             <span className="menu-head">خرید</span>
@@ -79,7 +81,6 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow, sho
             <Link to="/cart" onClick={close}><ShoppingCart size={22} />سبد خرید</Link>
             <Link to="/orders" onClick={close}><ClipboardList size={22} />خریدهای من</Link>
             <span className="menu-head">سایر</span>
-            {!shop && <Link to="/business" onClick={close}><Store size={22} />ثبت فروشگاه یا شرکت خدماتی</Link>}
             <Link to="/learn" onClick={close}><GraduationCap size={22} />آموزش کار با سامانه</Link>
             <PushButton />
             <button type="button" onClick={signOut}><LogOut size={22} />خروج</button>
@@ -93,22 +94,6 @@ export function TopBar({ title, subtitle, heading, back, links = [], narrow, sho
 const keyBytes = (base64) => {
   const raw = atob((base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'))
   return Uint8Array.from(raw, (c) => c.charCodeAt(0))
-}
-
-/** The way from the building panels into one's own shop, where everything about selling is done. */
-function ShopDoor({ shop, narrow }) {
-  return (
-    <div className={`page${narrow ? ' page-narrow' : ''}`}>
-      <Link to="/business" className="shop-door">
-        <Store size={26} />
-        <span className="flex-grow-1">
-          <strong>پنل فروشگاه من</strong>
-          <small>{shop.name}</small>
-        </span>
-        {shop.todo > 0 ? <span className="badge text-bg-danger">{fa(shop.todo)} کار منتظر شما</span> : <ArrowLeft size={20} />}
-      </Link>
-    </div>
-  )
 }
 
 /** Offers browser notifications once, only when the server has a VAPID key. */

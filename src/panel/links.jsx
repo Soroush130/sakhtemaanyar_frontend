@@ -39,8 +39,8 @@ function Copyable({ url }) {
   const copy = () => navigator.clipboard.writeText(url).then(() => toast('لینک کپی شد.')).catch(() => toast(url))
   return (
     <span className="d-inline-flex align-items-center gap-1">
-      <bdi dir="ltr" className="small">{url}</bdi>
-      <button type="button" className="btn btn-sm btn-outline-primary" onClick={copy} aria-label="کپی لینک"><Copy size={14} /></button>
+      <bdi dir="ltr" className="small text-break">{url}</bdi>
+      <button type="button" className="btn btn-sm btn-outline-primary flex-shrink-0" onClick={copy} aria-label="کپی لینک"><Copy size={14} /></button>
     </span>
   )
 }
@@ -107,10 +107,10 @@ export function LinksReport() {
             <Figures totals={data.totals} />
             <Daily rows={data.daily} />
             {data.links.length === 0 ? <Empty>هنوز لینکی ساخته نشده است.</Empty> : (
-              <Table title="مقایسه‌ی لینک‌ها" head={['عنوان', 'لینک', 'بازدید', 'یکتا', 'ثبت‌نام', 'نرخ', 'فروش', 'هزینه‌ی هر ثبت‌نام']}
+              <Table title="مقایسه‌ی لینک‌ها" head={['عنوان', 'لینک کوتاه', 'بازدید', 'یکتا', 'ثبت‌نام', 'نرخ', 'فروش', 'هزینه‌ی هر ثبت‌نام']}
                      rows={data.links.map((l) => [l.id,
                        <span><Link className="fw-bold" to={`/panel/links/${l.id}`}>{l.title}</Link> {!l.active && <Badge>خاموش</Badge>}<small className="d-block muted">{[l.source, l.medium, l.campaign].filter(Boolean).join(' · ')}</small></span>,
-                       <Copyable url={l.url} />, fa(l.clicks), fa(l.visitors), fa(l.signups), `${fa(l.rate)}٪`,
+                       <Copyable url={l.short_url} />, fa(l.clicks), fa(l.visitors), fa(l.signups), `${fa(l.rate)}٪`,
                        toman(l.orders_amount + l.subscriptions_amount), l.cost_per_signup === null ? '—' : toman(l.cost_per_signup)])} />
             )}
             {[['source', 'به تفکیک منبع'], ['campaign', 'به تفکیک کمپین'], ['owner', 'به تفکیک همکار']].map(([key, title]) => (
@@ -143,7 +143,9 @@ export function LinkReport() {
           <>
             <section className="card p-3 mb-3">
               <h2 className="h6 fw-bold">شناسنامه</h2>
-              <Copyable url={data.link.url} />
+              {[['لینک کوتاه (برای اشتراک با دیگران)', data.link.short_url], ['لینک شناسنامه‌دار (منبع و کمپین در آن پیداست)', data.link.url]].map(([name, url]) => (
+                <p className="mb-2" key={name}><span className="d-block small muted">{name}</span><Copyable url={url} /></p>
+              ))}
               <dl className="shop-specs mt-2 mb-0">
                 {[['وضعیت', data.link.active ? 'فعال' : 'خاموش'], ['مقصد', <bdi dir="ltr">{data.link.target}</bdi>], ['منبع', data.link.source],
                   ['رسانه', data.link.medium], ['کمپین', data.link.campaign], ['مسئول', data.link.owner],

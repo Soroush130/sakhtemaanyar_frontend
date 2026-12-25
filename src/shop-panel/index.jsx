@@ -1,7 +1,7 @@
 /* The shop panel (/business): the same shell as the admin panel, for running one's own shop. */
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Bell, Building2, ChevronDown, ExternalLink, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { Bell, Building2, ChevronDown, ExternalLink, GraduationCap, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa } from '../lib/format'
@@ -14,6 +14,8 @@ import Catalogue from './catalogue'
 import Home from './home'
 import { OrderDetail, OrderList } from './orders'
 import ProfileForm from './profile'
+import { NotificationList } from '../pages/account'
+import { GuideList } from '../pages/learn'
 import Schedule from './schedule'
 import { Sales, Wallet } from '../pages/wallet'
 
@@ -43,10 +45,10 @@ export default function ShopPanel() {
 
 /** Before there is a shop there is no panel: one form, in the ordinary frame of the site. */
 function Register({ state }) {
-  useTitle('ثبت فروشگاه')
+  useTitle('ثبت کسب‌وکار')
   return (
     <>
-      <TopBar title="ثبت فروشگاه" back="/buildings?all=1" />
+      <TopBar title="ثبت کسب‌وکار" back="/buildings?all=1" />
       <main className="page page-narrow">
         <Load state={state}>
           {(data) => (
@@ -68,9 +70,9 @@ function Shell({ data, reload }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false) // the menu drawer, on phones
-  const [news, setNews] = useState({ count: 0, todo: 0 })
+  const [news, setNews] = useState({ count: 0, todo: 0, building: false })
   useEffect(() => { setOpen(false); window.scrollTo(0, 0) }, [location.pathname])
-  const refresh = () => api('/notifications/unread-count/').then((d) => setNews({ count: d.count, todo: d.shop?.todo || 0 })).catch(() => {})
+  const refresh = () => api('/notifications/unread-count/').then((d) => setNews({ count: d.count, todo: d.shop?.todo || 0, building: d.building })).catch(() => {})
   useEffect(() => { refresh() }, [location.pathname])
   const [tone, note] = STATUS_NOTE[business.status]
   const page = (element) => <div key={location.pathname}>{element}</div>
@@ -81,12 +83,13 @@ function Shell({ data, reload }) {
         <button type="button" className="panel-icon d-lg-none" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="منو">
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
-        <Link to="/business" className="panel-title"><img src="/brand/mark-on-dark.svg" alt="" />پنل فروشگاه</Link>
+        <Link to="/business" className="panel-title"><img src="/brand/mark-on-dark.svg" alt="" />پنل کسب‌وکار</Link>
         <span className="panel-user d-none d-sm-block">{business.name}<small>{user.full_name || user.phone}</small></span>
-        <Link to="/notifications" className="panel-icon position-relative" aria-label="اعلان‌ها" title="اعلان‌ها">
+        <Link to="/business/notifications" className="panel-icon position-relative" aria-label="اعلان‌ها" title="اعلان‌ها">
           <Bell size={18} />{news.count > 0 && <span className="panel-count">{fa(news.count)}</span>}
         </Link>
-        <Link to="/buildings?all=1" className="panel-icon" aria-label="پنل ساختمان" title="پنل ساختمان"><Building2 size={18} /></Link>
+        <Link to="/business/learn" className="panel-icon" aria-label="آموزش" title="آموزش"><GraduationCap size={18} /></Link>
+        {news.building && <Link to="/buildings?all=1" className="panel-icon" aria-label="پنل ساختمان" title="پنل ساختمان"><Building2 size={18} /></Link>}
         <button type="button" className="panel-icon" aria-label="خروج" title="خروج" onClick={() => logout().then(() => navigate('/login'))}><LogOut size={18} /></button>
       </header>
       {open && <button type="button" className="panel-shade d-lg-none" aria-label="بستن منو" onClick={() => setOpen(false)} />}
@@ -115,6 +118,8 @@ function Shell({ data, reload }) {
               </div>
             </>,
           )} />
+          <Route path="notifications" element={page(<><PageHead section="فروشگاه" title="اعلان‌ها" /><div className="record"><NotificationList /></div></>)} />
+          <Route path="learn" element={page(<><PageHead section="فروشگاه" title="آموزش" /><div className="record"><GuideList /></div></>)} />
           <Route path="*" element={<div className="card p-4 text-center">این صفحه پیدا نشد.</div>} />
         </Routes>
       </main>

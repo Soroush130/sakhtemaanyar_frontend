@@ -12,39 +12,33 @@ const KINDS = {
   image: { label: 'عکس', Icon: ImageIcon, action: 'دیدن' },
   link: { label: 'ویدیو در سایت دیگر', Icon: ExternalLink, action: 'باز کردن' },
 }
-const ROLES = [['manager', 'مدیر ساختمان'], ['resident', 'ساکن']]
-
-const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${fa(Math.round(bytes / 1024 / 1024))} مگابایت` : `${fa(Math.max(1, Math.round(bytes / 1024)))} کیلوبایت`)
+export const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${fa(Math.round(bytes / 1024 / 1024))} مگابایت` : `${fa(Math.max(1, Math.round(bytes / 1024)))} کیلوبایت`)
 
 export default function Learn() {
-  useTitle('آموزش')
-  const state = useApi('/tutorials/')
-  const [role, setRole] = useState(null) // for people who are both, or have no building yet
-  const [open, setOpen] = useState(null)
-
   return (
     <>
       <TopBar title="آموزش" subtitle="کار با ساختمون یار" back="/buildings" />
-      <main className="page page-narrow">
-        <Load state={state}>
-          {({ roles, items }) => {
-            const shown = items.filter((i) => !role || i.audience === 'all' || i.audience === role)
-            return (
-              <div className="d-grid gap-3">
-                {roles.length > 1 && items.some((i) => i.audience !== 'all') && (
-                  <div className="chips" role="group" aria-label="آموزش برای">
-                    {[[null, 'همه'], ...ROLES].map(([key, text]) => (
-                      <button type="button" key={text} aria-pressed={role === key} onClick={() => setRole(key)}>{text}</button>
-                    ))}
-                  </div>
-                )}
-                {shown.length === 0 && <Empty><BookOpen size={36} /><p className="mb-0 mt-2">هنوز آموزشی گذاشته نشده است.</p></Empty>}
-                {shown.map((item) => <Guide key={item.id} item={item} onOpen={() => setOpen(item)} />)}
-              </div>
-            )
-          }}
-        </Load>
-      </main>
+      <main className="page page-narrow"><GuideList /></main>
+    </>
+  )
+}
+
+/** The guides themselves, for whichever frame they are shown in. */
+export function GuideList() {
+  useTitle('آموزش')
+  const state = useApi('/tutorials/')
+  const [open, setOpen] = useState(null) // { file, title }
+
+  return (
+    <>
+      <Load state={state}>
+        {({ items }) => (
+          <div className="d-grid gap-3">
+            {items.length === 0 && <Empty><BookOpen size={36} /><p className="mb-0 mt-2">هنوز آموزشی گذاشته نشده است.</p></Empty>}
+            {items.map((guide) => <Guide key={guide.id} guide={guide} onOpen={setOpen} />)}
+          </div>
+        )}
+      </Load>
       {open && <Viewer item={open} onClose={() => setOpen(null)} />}
     </>
   )
@@ -52,28 +46,40 @@ export default function Learn() {
 
 const address = (item, extra = '') => `${item.file}?v=${encodeURIComponent(item.version)}${extra}`
 
-function Guide({ item, onOpen }) {
-  const { label, Icon, action } = KINDS[item.kind]
+function Guide({ guide, onOpen }) {
   return (
-    <article className="card p-3 guide">
+    <article className="card p-3">
+      <h2 className="h6 fw-bold mb-1">{guide.title}</h2>
+      {guide.description && <p className="small muted mb-0">{guide.description}</p>}
+      {guide.files.map((item, i) => (
+        // the number tells apart several files of one guide
+        <GuideFile key={item.id} item={item} title={guide.files.length > 1 ? `${guide.title} (${fa(i + 1)})` : guide.title} onOpen={onOpen} />
+      ))}
+    </article>
+  )
+}
+
+function GuideFile({ item, title, onOpen }) {
+  const { label, Icon, action } = KINDS[item.kind]
+  const name = item.name ? item.name.replace(/\.[^.]+$/, '') : label
+  return (
+    <div className="guide">
       <span className="guide-window"><Icon size={24} /></span>
       <div className="guide-text">
-        <h2>{item.title}</h2>
+        <h3><bdi>{name}</bdi></h3>
         <p className="muted small mb-0">
           {/* isolated, or the Latin "PDF" pulls the numbers after it out of order */}
           {[label, item.size > 0 && sizeText(item.size), item.pages > 0 && `${fa(item.pages)} صفحه`].filter(Boolean)
             .map((part, i) => <Fragment key={part}>{i > 0 && ' · '}<bdi>{part}</bdi></Fragment>)}
         </p>
-        {item.description && <p className="small mt-1 mb-0">{item.description}</p>}
       </div>
       <div className="guide-actions">
         {item.kind === 'link'
           ? <a className="btn btn-primary" href={item.link} target="_blank" rel="noreferrer"><Icon size={18} />{action}</a>
-          : <button type="button" className="btn btn-primary" onClick={onOpen}><Icon size={18} />{action}</button>}
+          : <button type="button" className="btn btn-primary" onClick={() => onOpen({ ...item, title })}><Icon size={18} />{action}</button>}
         {item.file && <a className="btn btn-outline-primary" href={address(item, '&download=1')} download><Download size={18} />دانلود</a>}
-        {item.kind !== 'link' && item.link && <a className="btn btn-outline-primary" href={item.link} target="_blank" rel="noreferrer"><ExternalLink size={18} />ویدیو</a>}
       </div>
-    </article>
+    </div>
   )
 }
 
@@ -87,7 +93,7 @@ function Viewer({ item, onClose }) {
       {item.kind === 'pdf' && (item.pages === 0
         ? <div className="alert alert-warning">پیش‌نمایش ندارد. فایل را دانلود کنید.</div>
         : Array.from({ length: item.pages }, (_, i) => (
-          <img key={i} loading="lazy" src={`/api/tutorials/${item.id}/pages/${i + 1}/?v=${encodeURIComponent(item.version)}`}
+          <img key={i} loading="lazy" src={`/api/tutorials/items/${item.id}/pages/${i + 1}/?v=${encodeURIComponent(item.version)}`}
                alt={`صفحه ${faText(i + 1)}`} onError={() => setFailed(true)} />
         )))}
       <a className="btn btn-outline-primary w-100 mt-2" href={address(item, '&download=1')} download><Download size={18} />دانلود فایل</a>

@@ -86,7 +86,7 @@ export default function Orders() {
       <TopBar title="خریدهای من" back={place ? `/market?for=${place}` : homeFor(place)} />
       <main className="page page-narrow">
         {news.data?.shop && (
-          <p className="alert alert-info">این‌ها خریدهای خود شماست. سفارش و درخواست‌های مشتریانتان در <Link to="/business/orders" className="fw-bold">پنل فروشگاه</Link> است.</p>
+          <p className="alert alert-info">این‌ها خریدهای خود شماست. سفارش و درخواست‌های مشتریانتان در <Link to="/business/orders" className="fw-bold">پنل کسب‌وکار</Link> است.</p>
         )}
         <OrderRows path="/market/orders/" />
       </main>

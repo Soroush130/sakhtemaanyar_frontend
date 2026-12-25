@@ -369,10 +369,10 @@ dialog.sheet.picker { width: min(380px, calc(100vw - 1rem)); }
 }
 
 /* ── Guides ── */
-.guide { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: .85rem; }
+.guide { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .85rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid #eadbca; }
 .guide-window { flex: none; display: grid; place-items: center; width: 52px; height: 62px; border-radius: 28px 28px 6px 6px; background: var(--sy-glow); color: var(--sy-brick-deep); }
 .guide-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.guide-text h2 { font-size: 1.05rem; font-weight: 800; margin: 0 0 .15rem; }
+.guide-text h3 { font-size: .95rem; font-weight: 800; margin: 0 0 .15rem; }
 .guide-actions { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; }
 .guide-actions > * { flex: 1; }
 @media (min-width: 768px) { .guide-actions { width: auto; align-self: center; } }
@@ -466,9 +466,9 @@ dialog.sheet.viewer { width: min(760px, calc(100vw - 1rem)); }
 .shop-specs dd { margin: 0; font-weight: 600; text-align: end; }
 
 /* the way into one's own shop, and the shop's home */
-.shop-door { display: flex; align-items: center; gap: .8rem; margin-top: .8rem; padding: .75rem 1rem; border-radius: 18px; background: var(--sy-ink); color: var(--sy-cream); text-decoration: none; }
-.shop-door:hover { color: var(--sy-paper); }
-.shop-door small { display: block; opacity: .75; }
+.tabbar > * { position: relative; }
+.tabbar .tab-count { position: absolute; top: 6px; inset-inline-start: 56%; font-size: .65rem; }
+.topbar-tabs .tab-count { font-size: .65rem; }
 .menu-list > .menu-shop { background: var(--sy-ink); color: var(--sy-cream); font-weight: 700; padding: 0 .9rem; border-radius: 16px; margin-bottom: .4rem; }
 .menu-list .menu-shop .badge { margin-inline-start: auto; background: var(--sy-coral); color: var(--sy-ink); }
 .menu-list > .menu-head { min-height: 0; font-size: .8rem; color: var(--sy-muted); padding: .9rem .25rem .2rem; }

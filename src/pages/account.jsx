@@ -96,6 +96,16 @@ function ProfileForms({ data, reload }) {
 }
 
 export function Notifications() {
+  return (
+    <>
+      <TopBar title="اعلان‌ها" back="/buildings" />
+      <main className="page page-narrow"><NotificationList /></main>
+    </>
+  )
+}
+
+/** The messages themselves, for whichever frame they are shown in. */
+export function NotificationList() {
   useTitle('اعلان‌ها')
   const [page, setPage] = useState(1)
   const state = useApi(`/notifications/?page=${page}`)
@@ -103,9 +113,6 @@ export function Notifications() {
   const mark = (path) => api(path, { method: 'POST' }).then(state.reload).catch((e) => toast(e.message, true))
 
   return (
-    <>
-      <TopBar title="اعلان‌ها" back="/buildings" />
-      <main className="page page-narrow">
         <Load state={state}>
           {(data) => (data.notifications.length === 0 ? <Empty>هنوز اعلانی ندارید.</Empty> : (
             <>
@@ -125,7 +132,5 @@ export function Notifications() {
             </>
           ))}
         </Load>
-      </main>
-    </>
   )
 }

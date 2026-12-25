@@ -120,7 +120,8 @@ export function Login() {
   }
 
   return (
-    <Screen title="ورود یا ثبت‌نام" subtitle="شماره موبایل خود را وارد کنید؛ یک کد برایتان پیامک می‌شود">
+    <Screen title={location.state?.from?.startsWith('/business') ? 'ورود به پنل کسب‌وکار' : 'ورود یا ثبت‌نام'}
+            subtitle="شماره موبایل خود را وارد کنید؛ یک کد برایتان پیامک می‌شود">
       <form onSubmit={main.submit} noValidate>
         <Field label="شماره موبایل" numeric placeholder="09123456789" maxLength={13} autoComplete="tel" autoFocus {...bind('phone')} />
         <Submit busy={main.busy}>دریافت کد</Submit>
