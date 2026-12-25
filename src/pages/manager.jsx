@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Store, BadgeCheck, BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
+import { Store, BadgeCheck, BarChart3, CalendarDays, Copy, CreditCard, DoorOpen, House, Megaphone, Phone, Receipt, UserPlus, Wallet, Wrench } from 'lucide-react'
 import { api, formData } from '../lib/api'
 import { date, fa, faText, latin, toman } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
@@ -18,6 +18,7 @@ export const managerLinks = (id) => [
   [`/buildings/${id}/costs`, 'هزینه‌ها', Receipt],
   [`/buildings/${id}/maintenance`, 'تعمیرات', Wrench, true],
   [`/buildings/${id}/events`, 'رویدادها', CalendarDays],
+  [`/buildings/${id}/announcements`, 'پیام به ساکنین', Megaphone],
   [`/buildings/${id}/report`, 'گزارش', BarChart3],
   [`/buildings/${id}/memberships`, 'عضویت‌ها', UserPlus],
   [`/buildings/${id}/settings`, 'کارت و شارژ', CreditCard],
@@ -72,6 +73,11 @@ export function ManagerDashboard() {
             <button type="button" className="btn btn-primary btn-lg" onClick={() => setModal({ kind: 'cost' })}>ثبت هزینه</button>
             <button type="button" className="btn btn-outline-primary btn-lg" onClick={() => setModal({ kind: 'payment' })}>ثبت دریافت پول</button>
           </div>
+          {!data.building.locked && (
+            <Link to={`/buildings/${buildingId}/announcements?new`} className="btn btn-outline-primary w-100 mb-3">
+              <Megaphone size={18} className="ms-1" />پیام به همه‌ی ساکنین
+            </Link>
+          )}
           <Waiting data={data} buildingId={buildingId} reload={state.reload} />
           <Facade units={data.units} onPick={(unit) => setModal({ kind: 'unit', unit })} />
           {data.units.length < 2 && (
@@ -549,7 +555,7 @@ export function Units() {
 function UnitModal({ unit, building, onClose, onDone, onChanged }) {
   const toast = useToast()
   const confirm = useConfirm()
-  const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share),
+  const [values, bind] = useFields({ number: String(unit.number), floor: String(unit.floor), share: String(unit.share), postal_code: unit.postal_code || '',
     residents: String(unit.residents), area: unit.area ? String(unit.area) : '',
     old: unit.opening ? String(Math.round(Math.abs(unit.opening))) : '', oldKind: unit.opening < 0 ? 'credit' : 'debt',
     ...(!unit.linked && { name: unit.name, phone: unit.phone }),
@@ -588,6 +594,7 @@ function UnitModal({ unit, building, onClose, onDone, onChanged }) {
       <form onSubmit={submit}>
         <Field label="شماره واحد" numeric required {...bind('number')} error={errors.number} />
         <Field label="طبقه" numeric required {...bind('floor')} error={errors.floor} />
+        <Field label="کد پستی واحد (اختیاری)" numeric maxLength={10} {...bind('postal_code')} error={errors.postal_code} />
         <Field label="ضریب سهم" numeric required hint="عدد صحیح، حداقل ۱. تغییر آن فقط روی هزینه‌های بعدی اثر دارد." {...bind('share')} error={errors.share} />
         <div className="row g-2">
           <div className="col-6"><Field label="تعداد نفرات" numeric {...bind('residents')} error={errors.residents} /></div>

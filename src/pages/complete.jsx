@@ -28,11 +28,11 @@ function Details({ request }) {
   const { user, refresh, logout } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
-  const [values, bind] = useFields({ first_name: user.first_name, last_name: user.last_name, unit_floor: '', unit_number: '' })
+  const [values, bind] = useFields({ first_name: user.first_name, last_name: user.last_name, unit_floor: '', unit_number: '', postal_code: '' })
   const { submit, busy, errors } = useSubmit(async () => {
     const data = await api(`/memberships/${request.id}/complete/`, {
       method: 'POST',
-      body: { ...values, unit_floor: latin(values.unit_floor), unit_number: latin(values.unit_number) },
+      body: { ...values, unit_floor: latin(values.unit_floor), unit_number: latin(values.unit_number), postal_code: latin(values.postal_code) },
     })
     toast('خوش آمدید!')
     navigate(`/units/${data.unit_id}`, { replace: true })
@@ -47,6 +47,7 @@ function Details({ request }) {
         <Field label="نام خانوادگی" autoComplete="family-name" error={errors.last_name} {...bind('last_name')} />
         <Field label="شماره طبقه" hint="برای همکف عدد 0 را وارد کنید." inputMode="numeric" dir="ltr" error={errors.unit_floor} {...bind('unit_floor')} />
         <Field label="شماره واحد" numeric error={errors.unit_number} {...bind('unit_number')} />
+        <Field label="کد پستی واحد (اختیاری)" numeric maxLength={10} error={errors.postal_code} {...bind('postal_code')} />
         <Submit busy={busy}>ثبت و ورود به پنل</Submit>
       </form>
       <button type="button" className="btn btn-link btn-sm w-100 mt-2" onClick={() => logout().then(() => navigate('/login'))}>خروج</button>

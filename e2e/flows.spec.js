@@ -113,3 +113,41 @@ test('signing out of every device', async ({ page }) => {
   await expect(page).toHaveURL(/\/login/)
   expect(sent).toEqual({ everywhere: true })
 })
+
+test('the manager writes to the whole building', async ({ page }) => {
+  let body = null
+  await fakeApi(page, {
+    ...signedIn,
+    'GET /buildings/1/announcements/': { building: unit.building, sms: 'ok', announcements: [], page: 1, pages: 1 },
+    'POST /buildings/1/announcements/': (request) => {
+      body = request.postDataJSON()
+      return { id: 1, recipients: 8, sms_wanted: true, sms_queued: 8 }
+    },
+  })
+  await page.goto('/buildings/1/announcements?new')
+  await page.getByRole('textbox', { name: 'موضوع' }).fill('قطع آب')
+  await page.getByRole('textbox', { name: 'متن پیام' }).fill('فردا آب قطع است.')
+  await page.getByRole('button', { name: 'ارسال پیام' }).click()
+  await expect(page.getByText('پیام برای ۸ نفر فرستاده شد')).toBeVisible()
+  expect(body).toEqual({ title: 'قطع آب', message: 'فردا آب قطع است.', send_sms: true })
+})
+
+test('the site admin reads what a tracked link brought', async ({ page }) => {
+  const figures = { clicks: 12, visitors: 9, signups: 3, rate: 33.3, buildings: 1, joins: 0, orders: 2, paid_orders: 1,
+    orders_amount: 500000, subscriptions: 0, subscriptions_amount: 0, bots: 4, cost_per_visitor: 1000, cost_per_signup: 3000 }
+  const link = { id: 1, title: 'استوری بهار', url: 'https://sakhtemaanyar.ir/r/abc234', target: '/shop', source: 'instagram',
+    medium: 'story', campaign: 'بهار', owner: '', note: '', cost: 9000, active: true }
+  const daily = [{ date: '2026-12-24', clicks: 4, signups: 1 }, { date: '2026-12-25', clicks: 8, signups: 2 }]
+  await fakeApi(page, {
+    ...signedIn,
+    'GET /panel/me/': { user: { ...USER, is_superuser: true } },
+    'GET /panel/schema/': { resources: [{ key: 'trackedlink', title: 'لینک‌های رهگیری', section: 'لینک‌های رهگیری', columns: [], filters: [], actions: [] }] },
+    'GET /panel/links/': { totals: figures, daily, links: [{ ...link, ...figures }], groups: { source: [{ name: 'instagram', ...figures }], campaign: [], owner: [] } },
+    'GET /panel/links/1/': { link, totals: figures, daily, devices: [{ name: 'موبایل', count: 9 }], systems: [], browsers: [], referrers: [],
+      conversions: [{ kind: 'ثبت‌نام', name: 'علی رضایی', phone: '09120000001', date: '2026-12-25T10:00:00+03:30' }] },
+  })
+  await page.goto('/panel/links')
+  await page.getByRole('link', { name: 'استوری بهار' }).click()
+  await expect(page.getByText('علی رضایی')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'اکسل' })).toHaveAttribute('href', '/api/panel/links/excel/?link=1&days=30')
+})

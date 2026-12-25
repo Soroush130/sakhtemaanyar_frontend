@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { VersionToast } from './components/layout'
+import { useSeo } from './lib/seo'
 import { useAuth } from './lib/auth'
 import { Notifications, Profile } from './pages/account'
+import Announcements from './pages/announcements'
 import Book from './pages/book'
 import Cart from './pages/cart'
 import Market, { Seller } from './pages/market'
@@ -56,15 +58,18 @@ const PRIVATE = [
   ['/units/:unitId/pay', <Pay />],
   ['/buildings/:buildingId/maintenance', <MaintenanceList />],
   ['/buildings/:buildingId/events', <Events />],
+  ['/buildings/:buildingId/announcements', <Announcements />],
   ['/units/:unitId', <ResidentDashboard />],
   ['/units/:unitId/maintenance', <MaintenanceList />],
   ['/units/:unitId/events', <Events />],
+  ['/units/:unitId/announcements', <Announcements />],
   ['/maintenance/:requestId', <MaintenanceDetail />],
 ]
 
 export default function App() {
   const { ready, user, error, refresh } = useAuth()
   const location = useLocation()
+  useSeo(location.pathname)
   if (!ready) return <div className="text-center muted py-5">در حال بارگذاری…</div>
   if (error && !user && location.pathname !== '/') {
     return (

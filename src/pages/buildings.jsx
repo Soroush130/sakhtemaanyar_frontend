@@ -147,7 +147,7 @@ function JoinModal({ building, onClose, onDone }) {
 function CreateModal({ onClose }) {
   const toast = useToast()
   const navigate = useNavigate()
-  const [values, bind] = useFields({ name: '', city: '', address: '', postal_code: '' })
+  const [values, bind] = useFields({ name: '', city: '', address: '' })
   const { submit, busy } = useSubmit(async () => {
     const data = await api('/buildings/', { method: 'POST', body: values })
     if (data.needs_plan) toast('ساختمان ثبت شد. چون از سقف رایگان بیشتر است، برای کار با آن پلن بخرید.', 'warning')
@@ -159,7 +159,6 @@ function CreateModal({ onClose }) {
       <form onSubmit={submit}>
         <Field label="نام ساختمان" required {...bind('name')} />
         <Field label="شهر" required {...bind('city')} />
-        <Field label="کد پستی" numeric maxLength={10} required {...bind('postal_code')} />
         <Field label="آدرس (اختیاری)" textarea {...bind('address')} />
         <Submit busy={busy}>ثبت ساختمان</Submit>
       </form>

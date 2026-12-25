@@ -10,6 +10,7 @@ import { Field, Load, Submit, useSubmit } from '../components/ui'
 import ListPage from './list'
 import RecordPage from './record'
 import SmsPage from './sms'
+import { LinkReport, LinksReport } from './links'
 import { PageHead, sectionIcon, sectionsOf } from './head'
 import './panel.css'
 
@@ -90,6 +91,8 @@ function Shell({ user, onSignOut }) {
               <Routes>
                 <Route index element={<Home sections={sections} />} />
                 <Route path="sms" element={<SmsPage />} />
+                <Route path="links" element={<LinksReport />} />
+                <Route path="links/:id" element={<LinkReport />} />
                 <Route path="r/:resource" element={<Resource resources={resources} page={ListPage} />} />
                 <Route path="r/:resource/:id" element={<Resource resources={resources} page={RecordPage} />} />
                 <Route path="*" element={<div className="card p-4 text-center">این صفحه پیدا نشد.</div>} />

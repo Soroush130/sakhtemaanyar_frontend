@@ -1,6 +1,6 @@
 /* The panel's sections and the heading every page starts with. */
 import { Link } from 'react-router-dom'
-import { Bell, Building2, ClipboardList, CreditCard, Package, FolderOpen, Globe, GraduationCap, Layers, MessageSquare, Paperclip, Store, Users, Wallet } from 'lucide-react'
+import { Bell, Building2, ClipboardList, CreditCard, Package, FolderOpen, Globe, GraduationCap, Layers, Link2, MessageSquare, Paperclip, Store, Users, Wallet } from 'lucide-react'
 
 export const SMS_SECTION = 'پیامک و کد ورود'
 
@@ -18,6 +18,7 @@ const ICONS = {
   [SMS_SECTION]: MessageSquare,
   'آموزش': GraduationCap,
   'محتوای سایت': Globe,
+  'لینک‌های رهگیری': Link2,
 }
 
 export const sectionIcon = (name) => ICONS[name] || FolderOpen
@@ -29,6 +30,7 @@ export function sectionsOf(resources, user) {
   return names.map((name) => {
     const items = resources.filter((r) => r.section === name).map((r) => ({ to: `/panel/r/${r.key}`, title: r.title }))
     if (name === SMS_SECTION && user.is_superuser) items.unshift({ to: '/panel/sms', title: 'وضعیت و تنظیم پیامک' })
+    if (resources.some((r) => r.key === 'trackedlink' && r.section === name)) items.unshift({ to: '/panel/links', title: 'گزارش لینک‌ها' })
     return { name, items }
   })
 }

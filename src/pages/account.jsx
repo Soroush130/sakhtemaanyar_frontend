@@ -116,7 +116,7 @@ export function Notifications() {
                     <Badge>{n.type_label}</Badge><span>{dateTime(n.created_at)}</span>
                   </div>
                   <h2 className="h6 fw-bold mt-2 mb-1">{n.title}</h2>
-                  <p className="mb-2">{n.message}</p>
+                  <p className="mb-2" style={{ whiteSpace: 'pre-line' }}>{n.message}</p>
                   {n.link && <Link to={n.link} className="btn btn-sm btn-outline-primary align-self-start mb-2" onClick={() => !n.is_read && mark(`/notifications/${n.id}/read/`)}>دیدن سفارش</Link>}
                   {!n.is_read && <button type="button" className="btn btn-sm btn-primary align-self-start" onClick={() => mark(`/notifications/${n.id}/read/`)}>خوانده شد</button>}
                 </article>

@@ -4,7 +4,7 @@ import { BarChart3, Bell, CreditCard, FileText, GraduationCap, PieChart, PlayCir
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fa, faText, jalali } from '../lib/format'
-import { useApi, useTitle } from '../lib/hooks'
+import { useApi } from '../lib/hooks'
 import HeroBuilding from '../components/HeroBuilding'
 import { Field, Modal, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import '../styles/landing.css'
@@ -13,7 +13,6 @@ const ICONS = { chart: BarChart3, payment: CreditCard, users: Users, bell: Bell,
 const SECTIONS = [['features', 'ویژگی‌ها'], ['how-it-works', 'نحوه کار'], ['learn', 'آموزش'], ['testimonials', 'نظرات'], ['contact', 'تماس']]
 
 export default function Landing() {
-  useTitle('')
   const { user } = useAuth()
   const { data } = useApi('/public/landing/')
   const [menu, setMenu] = useState(false)
@@ -200,7 +199,7 @@ export default function Landing() {
 
 function ContactModal({ onClose }) {
   const toast = useToast()
-  const [values, bind] = useFields({ name: '', email: '', phone: '', message: '' })
+  const [values, bind] = useFields({ name: '', phone: '', message: '' })
   const { submit, busy } = useSubmit(async () => {
     const data = await api('/public/contact/', { method: 'POST', body: values })
     toast(data.message)
@@ -210,8 +209,7 @@ function ContactModal({ onClose }) {
     <Modal title="ارسال پیام" onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="نام کامل" required {...bind('name')} />
-        <Field label="ایمیل" type="email" dir="ltr" required {...bind('email')} />
-        <Field label="شماره تماس (اختیاری)" numeric {...bind('phone')} />
+        <Field label="شماره تماس" numeric required {...bind('phone')} />
         <Field label="متن پیام" textarea required {...bind('message')} />
         <Submit busy={busy}>ارسال پیام</Submit>
       </form>
@@ -221,7 +219,7 @@ function ContactModal({ onClose }) {
 
 function TestimonialModal({ onClose }) {
   const toast = useToast()
-  const [values, bind] = useFields({ name: '', email: '', rating: '5', text: '' })
+  const [values, bind] = useFields({ name: '', rating: '5', text: '' })
   const { submit, busy, errors } = useSubmit(async () => {
     const data = await api('/public/testimonials/', { method: 'POST', body: values })
     toast(data.message)
@@ -232,7 +230,6 @@ function TestimonialModal({ onClose }) {
     <Modal title="ثبت نظر شما" onClose={onClose}>
       <form onSubmit={submit}>
         <Field label="نام کامل" required {...bind('name')} error={errors.name} />
-        <Field label="ایمیل" type="email" dir="ltr" required {...bind('email')} error={errors.email} />
         <Field label="امتیاز" options={ratings} {...bind('rating')} />
         <Field label="نظر شما (حداقل ۱۰ حرف)" textarea required {...bind('text')} error={errors.text} />
         <Submit busy={busy}>ارسال نظر</Submit>

@@ -1,5 +1,12 @@
 User-agent: *
+# the public data the pages are drawn from must stay readable, or search engines see empty pages
+Allow: /api/public/
+Allow: /api/shop/
+Allow: /api/market/sellers/
+Allow: /api/seo/
+Allow: /api/auth/me/
 Disallow: /api/
 Disallow: /admin/
 Disallow: /panel
+Disallow: /r/
 Sitemap: https://sakhtemaanyar.ir/sitemap.xml
