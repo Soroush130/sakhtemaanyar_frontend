@@ -112,7 +112,7 @@ export function CostModal({ buildingId, onClose, onDone }) {
         <SplitFields state={units} method={bind('split_by')} only={bind('only')} payer={bind('for_owner')} error={errors.split_by} />
         <More label="عنوان، توضیح یا عکس فاکتور">
           <Field label="عنوان" placeholder="مثلاً تعمیر پمپ آب" {...bind('title')} />
-          <Field label="توضیح" textarea {...bind('description')} />
+          <Field label="توضیح" textarea maxLength={2000} {...bind('description')} />
           {invoices ? <FilePicker label="فاکتور" files={files} onChange={setFiles} />
             : <PlanNote>پیوست عکس فاکتور در پلن این ساختمان فعال نیست.</PlanNote>}
         </More>
@@ -166,7 +166,7 @@ function CostForm({ cost, buildingId, onDone }) {
         <Chips label="برای چه چیزی؟" options={CATEGORIES} {...bind('category')} />
         <MoneyField label="مبلغ" {...bind('amount')} />
         <Field label="عنوان" placeholder={values.category === 'سایر' ? 'هزینه ساختمان' : `هزینه ${values.category}`} {...bind('title')} />
-        <Field label="توضیح" textarea {...bind('description')} />
+        <Field label="توضیح" textarea maxLength={2000} {...bind('description')} />
         <DeadlineField {...bind('due_date')} current={cost.due_date} error={errors.due_date} />
         <SplitFields state={units} method={bind('split_by')} only={bind('only')} payer={bind('for_owner')} error={errors.split_by}
                      open={cost.limited || cost.split_by !== 'share'} />

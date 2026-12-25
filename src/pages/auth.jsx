@@ -40,12 +40,33 @@ function useCheck(action) {
   return { run, busy }
 }
 
+const CODE_KEPT = 'sy-code-sent'
+const CODE_LASTS = 3 * 60 * 1000 // as long as the server takes the code
+
+function keepCode(sent) {
+  try {
+    if (sent) sessionStorage.setItem(CODE_KEPT, JSON.stringify({ phone: sent.phone, length: sent.length, at: Date.now() }))
+    else sessionStorage.removeItem(CODE_KEPT)
+  } catch { /* private mode: a reload starts over */ }
+}
+
+function keptCode() {
+  try {
+    const found = JSON.parse(sessionStorage.getItem(CODE_KEPT) || 'null')
+    return found && Date.now() - found.at < CODE_LASTS ? found : null
+  } catch {
+    return null
+  }
+}
+
 /** One way in for everybody: mobile number, then the code from the SMS. A new number also gives a name. */
 export function Login() {
   const { user, refresh } = useAuth()
   const location = useLocation()
-  const [step, setStep] = useState('phone')
-  const [sent, setSent] = useState(null) // { phone, length, dev_code }
+  // a phone that reloads the page while its owner reads the SMS must come back to the code, not the start
+  const [kept] = useState(keptCode)
+  const [step, setStep] = useState(kept ? 'code' : 'phone')
+  const [sent, setSent] = useState(kept) // { phone, length, dev_code }
   const [left, setLeft] = useState(0)
   const [values, bind, setValues] = useFields({ phone: '', code: '', first_name: '', last_name: '' })
 
@@ -56,7 +77,8 @@ export function Login() {
   }, [left])
 
   const sendCode = async () => {
-    const data = await api('/auth/otp/send/', { method: 'POST', body: { phone: values.phone } })
+    const data = await api('/auth/otp/send/', { method: 'POST', body: { phone: values.phone || sent?.phone } })
+    keepCode(data)
     setSent(data)
     setLeft(data.resend_in)
     setValues((v) => ({ ...v, code: '' }))
@@ -66,6 +88,7 @@ export function Login() {
 
   const check = useCheck(async (code) => {
     const data = await api('/auth/otp/verify/', { method: 'POST', body: { phone: sent.phone, code } })
+    keepCode(null)
     if (data.status === 'need_name') return setStep('name')
     return refresh() // signing in gives a new CSRF token
   })
@@ -95,7 +118,7 @@ export function Login() {
           <Submit busy={check.busy}>ورود</Submit>
         </form>
         <div className="d-flex justify-content-between small mt-3">
-          <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setStep('phone')}>تغییر شماره</button>
+          <button type="button" className="btn btn-link btn-sm p-0" onClick={() => { keepCode(null); setStep('phone') }}>تغییر شماره</button>
           {left > 0
             ? <span className="muted">ارسال دوباره تا {fa(left)} ثانیه</span>
             : <button type="button" className="btn btn-link btn-sm p-0" disabled={resend.busy} onClick={resend.submit}>ارسال دوباره کد</button>}

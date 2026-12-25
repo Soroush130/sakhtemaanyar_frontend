@@ -362,7 +362,7 @@ function PaymentModal({ buildingId, units, unit, onClose, onDone }) {
         {picked?.has_owner && <Chips label="از چه کسی؟" options={[['resident', 'ساکن'], ['owner', 'مالک']]} value={owner ? 'owner' : 'resident'} onChange={pickOwner} />}
         <MoneyField label="چقدر؟" {...bind('amount')} />
         <More label="توضیح یا عکس رسید">
-          <Field label="توضیح" textarea {...bind('description')} />
+          <Field label="توضیح" textarea maxLength={2000} {...bind('description')} />
           <FilePicker label="رسید" files={files} onChange={setFiles} />
         </More>
         <Submit busy={busy} className="btn btn-primary btn-lg w-100">ثبت</Submit>

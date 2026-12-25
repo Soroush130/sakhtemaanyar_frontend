@@ -42,6 +42,12 @@ const subscribe = (tell) => { listeners.add(tell); return () => listeners.delete
 /** {listing id: quantity} */
 export const useCart = () => useSyncExternalStore(subscribe, read)
 
+/** The next person on a shared device starts with an empty cart. */
+export function clearCart() {
+  write({})
+  try { sessionStorage.removeItem('sy-cart-for') } catch { /* private mode */ }
+}
+
 /** Where the buyer came from (building-3, unit-7), offered first at checkout. */
 export const placeKept = () => sessionStorage.getItem('sy-cart-for')
 export const keepPlace = (key) => { if (key) sessionStorage.setItem('sy-cart-for', key) }

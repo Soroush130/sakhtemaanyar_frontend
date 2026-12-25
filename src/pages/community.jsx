@@ -97,7 +97,7 @@ function RequestModal({ base, onClose, onDone }) {
         <Chips label="مشکل از کجاست؟" options={TOPICS} {...bind('topic')} />
         <Chips label="چقدر عجله دارد؟" options={PRIORITIES} {...bind('priority')} />
         <More label="توضیح یا عکس">
-          <Field label="توضیح" textarea {...bind('description')} />
+          <Field label="توضیح" textarea maxLength={2000} {...bind('description')} />
           <FilePicker label="عکس" files={files} onChange={setFiles} />
         </More>
         <Submit busy={busy} className="btn btn-primary btn-lg w-100">ارسال به مدیر</Submit>
@@ -152,7 +152,7 @@ function RequestView({ item, reload }) {
       {item.is_manager && (
         <form className="card p-3" onSubmit={submit}>
           <Field label="وضعیت درخواست" options={STATUSES} {...bind('status')} />
-          <Field label="پاسخ به ساکن" textarea {...bind('admin_comment')} />
+          <Field label="پاسخ به ساکن" textarea maxLength={2000} {...bind('admin_comment')} />
           <Submit busy={busy}>ثبت و به‌روزرسانی</Submit>
           <button type="button" className="btn btn-outline-danger mt-2" onClick={() => setConfirming(true)}>حذف درخواست</button>
         </form>
@@ -254,7 +254,7 @@ function EventModal({ base, event, onClose, onDone }) {
         {errors.jalali_date && <p className="text-danger small">{errors.jalali_date}</p>}
         <TimeField value={values.time} onChange={bind('time').onChange} error={errors.time} />
         <Field label="محل برگزاری" {...bind('location')} />
-        <Field label="توضیحات" textarea {...bind('description')} />
+        <Field label="توضیحات" textarea maxLength={2000} {...bind('description')} />
         <Submit busy={busy}>ذخیره رویداد</Submit>
       </form>
       {event.id && !confirming && <button type="button" className="btn btn-outline-danger w-100 mt-2" onClick={() => setConfirming(true)}>حذف رویداد</button>}

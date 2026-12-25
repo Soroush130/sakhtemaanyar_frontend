@@ -108,10 +108,12 @@ test('signing out of every device', async ({ page }) => {
     'POST /auth/logout/': (request) => { sent = request.postDataJSON(); user = null; return {} },
   })
   await page.goto('/profile')
+  await page.evaluate(() => localStorage.setItem('sy-cart', '{"5":2}'))
   await page.getByRole('button', { name: 'خروج از همه‌ی دستگاه‌ها' }).click()
   await page.getByRole('button', { name: 'بله، خارج شو' }).click()
   await expect(page).toHaveURL(/\/login/)
   expect(sent).toEqual({ everywhere: true })
+  expect(await page.evaluate(() => localStorage.getItem('sy-cart'))).toBe('{}') // nothing left for the next person
 })
 
 test('the manager writes to the whole building', async ({ page }) => {
@@ -195,4 +197,21 @@ test('the landing page leads to the business panel', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('navigation').getByRole('link', { name: 'پنل کسب‌وکار' }).click()
   await expect(page.getByRole('heading', { name: 'ورود به پنل کسب‌وکار' })).toBeVisible()
+})
+
+test('a reload while waiting for the SMS comes back to the code', async ({ page }) => {
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/otp/send/') return route.fulfill({ json: { phone: '09120000000', length: 5, resend_in: 60 } })
+    return route.fulfill({ json: path === '/api/auth/me/' ? { user: null, vapid_public_key: '' } : {} })
+  })
+  await page.goto('/login')
+  await page.getByLabel('شماره موبایل').fill('09120000000')
+  await page.getByRole('button', { name: 'دریافت کد' }).click()
+  await expect(page.getByLabel('کد ورود')).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('کد ورود')).toBeVisible()
+  await page.getByRole('button', { name: 'تغییر شماره' }).click()
+  await page.reload()
+  await expect(page.getByLabel('شماره موبایل')).toBeVisible()
 })

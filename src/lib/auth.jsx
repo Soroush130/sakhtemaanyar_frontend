@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { api } from './api'
+import { clearCart } from './cart'
 
 const AuthContext = createContext(null)
 export const useAuth = () => useContext(AuthContext)
@@ -26,6 +27,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async (everywhere) => {
     await api('/auth/logout/', { method: 'POST', body: { everywhere: everywhere === true } })
     dropPush() // the next person on this device must not get this one's notifications
+    clearCart()
     setUser(null)
     refresh() // new CSRF token
   }, [refresh, setUser])

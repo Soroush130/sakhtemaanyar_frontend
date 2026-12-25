@@ -156,7 +156,7 @@ function PasswordDialog({ id, onClose }) {
   return (
     <Modal title="تغییر رمز عبور" onClose={onClose}>
       <form onSubmit={submit}>
-        <Field label="رمز عبور جدید" type="password" dir="ltr" autoComplete="new-password" hint="دست‌کم ۸ نویسه"
+        <Field label="رمز عبور جدید" type="password" dir="ltr" autoComplete="new-password" hint="دست‌کم ۱۲ نویسه؛ رمز رایج یا فقط عدد پذیرفته نمی‌شود"
                error={errors.password} value={value} onChange={setValue} autoFocus />
         <Submit busy={busy}>ثبت رمز</Submit>
       </form>
