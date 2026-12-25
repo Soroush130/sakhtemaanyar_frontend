@@ -9,8 +9,9 @@ import { TopBar } from '../components/layout'
 import { Empty, Field, Load, Modal, MoneyField, Pager, Submit, useConfirm, useSubmit, useToast } from '../components/ui'
 import { homeFor } from './market'
 import { AccountForm, shownAccount } from './wallet'
+import { dayName } from './book'
 
-const TONE = { requested: 'warning', awaiting: 'warning', paid: 'progress', done: 'progress', disputed: 'danger', completed: 'success', cancelled: 'secondary', refund_due: 'danger', refunded: 'secondary' }
+const TONE = { requested: 'warning', awaiting: 'warning', paid: 'progress', preparing: 'progress', done: 'progress', disputed: 'danger', completed: 'success', cancelled: 'secondary', refund_due: 'danger', refunded: 'secondary' }
 export const OrderBadge = ({ order }) => <span className={`badge text-bg-${TONE[order.status]}`}>{order.status_label}</span>
 
 export function OrderRows({ path }) {
@@ -26,7 +27,7 @@ export function OrderRows({ path }) {
               <div className="d-flex justify-content-between gap-2">
                 <strong>{o.side === 'seller' ? o.buyer_name : o.business.name}</strong><OrderBadge order={o} />
               </div>
-              <div className="small">{o.lines.map((l) => l.title).join('، ')}</div>
+              <div className="small">{o.lines.map((l) => l.title).join('، ')}{o.date && ` · ${dayName(o.date)}`}</div>
               <div className="small muted">سفارش {fa(o.id)} · {date(o.created_at)}{o.total !== null && ` · ${toman(o.total)}`}</div>
             </Link>
           ))}
@@ -67,26 +68,50 @@ export function OrderPage() {
 /** What this moment means for whoever is looking. */
 function explain(order) {
   const seller = order.side === 'seller'
-  return {
-    requested: seller ? 'خریدار قیمت خواسته است. قیمت کل را اعلام کنید.' : 'منتظر قیمت فروشنده هستیم.',
-    awaiting: seller ? 'منتظر پرداخت خریدار. تا پرداخت نشده کاری انجام ندهید.' : 'برای شروع کار، پرداخت کنید. پول تا تأیید شما نزد سایت می‌ماند.',
-    paid: seller ? 'پول رسیده و نزد سایت است. کار را انجام دهید و بعد «انجام شد» بزنید.' : 'فروشنده در حال انجام سفارش است.',
-    done: seller ? 'منتظر تأیید خریدار. اگر چیزی نگوید، بعد از چند روز خودکار تأیید می‌شود.' : 'اگر تحویل گرفتید تأیید کنید؛ وگرنه اعتراض بدهید. بدون پاسخ، بعد از چند روز خودکار تأیید می‌شود.',
+  const goods = order.kind === 'goods'
+  const rest = order.total !== null && order.paid < order.total
+  const texts = {
+    requested: seller ? 'مشتری برای این روز درخواست داده است. تأیید کنید و پیش‌پرداخت را بنویسید، یا با دلیل رد کنید.' : 'درخواست فرستاده شد. منتظر تأیید شرکت هستیم؛ هنوز پولی نمی‌دهید.',
+    awaiting: seller ? 'منتظر پرداخت مشتری. تا پرداخت نشده کاری انجام ندهید.'
+      : goods ? 'برای ثبت نهایی، پرداخت کنید. پول تا تأیید شما نزد سایت می‌ماند.' : 'شرکت تأیید کرد. تا ۴۸ ساعت پرداخت کنید تا روز برای شما بماند.',
+    paid: goods ? (seller ? 'پول رسیده و نزد سایت است. سفارش را آماده و ارسال کنید.' : 'پرداخت رسید. فروشنده سفارش را آماده می‌کند.')
+      : (seller ? 'رزرو قطعی است. در روز رزرو کار را انجام دهید و بعد «کار انجام شد» بزنید.' : 'رزرو شما قطعی است.'),
+    preparing: seller ? 'بعد از فرستادن، «ارسال شد» بزنید.' : 'فروشنده سفارش شما را آماده می‌کند.',
+    done: goods ? (seller ? 'منتظر تأیید خریدار. اگر چیزی نگوید، بعد از چند روز خودکار تأیید می‌شود.' : 'سفارش ارسال شد. بعد از تحویل گرفتن تأیید کنید؛ اگر مشکلی بود اعتراض بدهید.')
+      : rest ? (seller ? 'منتظر پرداخت باقی‌مانده توسط مشتری. با پرداخت، سهم شما آزاد می‌شود.' : 'شرکت کار را انجام‌شده اعلام کرد. اگر درست انجام شده، باقی‌مانده را بپردازید؛ وگرنه اعتراض بدهید.')
+        : (seller ? 'منتظر تأیید مشتری.' : 'اگر کار درست انجام شده تأیید کنید؛ وگرنه اعتراض بدهید.'),
     disputed: 'اعتراض ثبت شده است. مدیر سایت بررسی می‌کند و پول تا آن موقع نگه داشته می‌شود.',
     completed: seller ? 'سفارش تمام شد و سهم شما به موجودی اضافه شد.' : 'سفارش تمام شد.',
-    cancelled: 'این سفارش لغو شده است.',
-    refund_due: seller ? 'سفارش لغو شد و پول به خریدار برمی‌گردد.' : 'سفارش لغو شد. پول شما کامل برگردانده می‌شود.',
+    cancelled: order.cancelled_by === 'seller' ? (seller ? 'این سفارش را رد کردید.' : 'فروشنده این سفارش را رد کرد.') : 'این سفارش لغو شده است.',
+    refund_due: seller ? 'سفارش لغو شد و پول به خریدار برمی‌گردد.' : 'سفارش لغو شد. پولی که داده‌اید کامل برگردانده می‌شود.',
     refunded: seller ? 'سفارش لغو شد و پول به خریدار برگشت.' : 'سفارش لغو شد و پول شما برگشت داده شد.',
-  }[order.status]
+  }
+  return texts[order.status]
+}
+
+/** The road of this order, and where on it we are. */
+function Steps({ order }) {
+  const goods = order.kind === 'goods'
+  const names = goods ? ['ثبت', 'پرداخت', 'آماده‌سازی', 'ارسال', 'تحویل']
+    : ['درخواست', 'تأیید شرکت', order.deposit && order.deposit < order.total ? 'پیش‌پرداخت' : 'پرداخت', 'انجام کار', order.deposit && order.deposit < order.total ? 'تسویه' : 'تأیید']
+  const passed = (goods ? { awaiting: 1, paid: 2, preparing: 2, done: 4, disputed: 4, completed: 5 }
+    : { requested: 1, awaiting: 2, paid: 3, done: 4, disputed: 4, completed: 5 })[order.status]
+  if (!passed) return null
+  return (
+    <ol className="steps" aria-label="مراحل سفارش">
+      {names.map((name, i) => <li key={name} className={i < passed ? 'done' : ''} aria-current={i === passed ? 'step' : undefined}>{name}</li>)}
+    </ol>
+  )
 }
 
 function OrderView({ order, reload }) {
   const toast = useToast()
   const confirm = useConfirm()
   const [params] = useSearchParams()
-  const [asking, setAsking] = useState(null) // 'quote', 'reject' or 'dispute'
+  const [asking, setAsking] = useState(null) // 'approve', 'done', 'reject' or 'dispute'
   const [busy, setBusy] = useState(false)
   const seller = order.side === 'seller'
+  const goods = order.kind === 'goods'
   const can = (action) => order.actions.includes(action)
 
   const run = async (action, body, done) => {
@@ -105,17 +130,43 @@ function OrderView({ order, reload }) {
   const ask = async (action, title, text, done, ok) => {
     if (await confirm({ title, text, ok, danger: action === 'cancel' })) run(action, {}, done)
   }
+  const stage = order.due?.stage
+  const pay = async () => {
+    if (stage === 'balance' && !await confirm({ title: 'کار درست انجام شده؟', text: 'با پرداخت باقی‌مانده، کار را تأیید می‌کنید و پول به شرکت می‌رسد. برگشت‌پذیر نیست.', ok: 'بله، پرداخت می‌کنم' })) return
+    run('pay', {})
+  }
+  const paidNow = params.has('back') && order.paid > 0
+  const phone = seller ? order.buyer_phone : order.business.phone
 
   return (
     <div className="d-grid gap-3">
-      {params.has('back') && (order.paid_at
+      {params.has('back') && (paidNow
         ? <p className="alert alert-success mb-0">پرداخت انجام شد.</p>
         : <p className="alert alert-warning mb-0">پرداختی ثبت نشده است. اگر پولی از حسابتان کم شده، بانک آن را برمی‌گرداند.</p>)}
       <section className="card p-3">
+        <Steps order={order} />
         <div className="mb-2"><OrderBadge order={order} /></div>
         <p className="mb-2">{explain(order)}</p>
+        {order.date && <p className="fw-bold mb-1">روز رزرو: {dayName(order.date)}</p>}
+        {order.shipment && <p className="small mb-1">نحوه‌ی ارسال: {faText(order.shipment)}</p>}
         {order.reason && <p className="small text-danger mb-0">دلیل: {order.reason}</p>}
       </section>
+
+      {order.due && !seller && (order.online
+        ? <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={pay}>
+            {{ deposit: 'پرداخت پیش‌پرداخت', balance: 'پرداخت باقی‌مانده', full: 'پرداخت' }[stage]} {toman(order.due.amount)}
+          </button>
+        : <p className="alert alert-warning mb-0">پرداخت آنلاین هنوز فعال نشده است.</p>)}
+      {can('approve') && <button type="button" className="btn btn-primary btn-lg" onClick={() => setAsking('approve')}>{order.status === 'requested' ? 'تأیید درخواست' : 'تغییر مبلغ‌ها'}</button>}
+      {can('prepare') && <button type="button" className="btn btn-primary btn-lg" disabled={busy}
+                                 onClick={() => run('prepare', {}, 'به خریدار خبر دادیم که در حال آماده‌سازی است.')}>شروع آماده‌سازی</button>}
+      {can('done') && (goods
+        ? <button type="button" className={`btn btn-lg ${can('prepare') ? 'btn-outline-primary' : 'btn-primary'}`} onClick={() => setAsking('done')}>ارسال شد</button>
+        : <button type="button" className="btn btn-primary btn-lg" disabled={busy}
+                  onClick={() => ask('done', 'کار انجام شد؟', 'به مشتری خبر می‌دهیم.', 'به مشتری خبر دادیم.', 'بله، انجام شد')}>کار انجام شد</button>)}
+      {can('confirm') && <button type="button" className="btn btn-success btn-lg" disabled={busy}
+                                 onClick={() => ask('confirm', goods ? 'تحویل گرفتید؟' : 'کار انجام شد؟', 'پول به فروشنده می‌رسد و برگشت‌پذیر نیست.', 'سفارش تمام شد.', 'بله، تأیید می‌کنم')}>{goods ? 'تحویل گرفتم، تأیید می‌کنم' : 'کار انجام شد، تأیید می‌کنم'}</button>}
+
       <section className="card p-3">
         {order.lines.map((l) => (
           <div key={l.title} className="d-flex justify-content-between gap-2 py-1">
@@ -125,6 +176,13 @@ function OrderView({ order, reload }) {
         ))}
         <hr />
         <div className="d-flex justify-content-between fw-bold"><span>مبلغ کل</span><span>{order.total === null ? 'هنوز اعلام نشده' : toman(order.total)}</span></div>
+        {order.deposit !== null && order.deposit < order.total && (
+          <>
+            <div className="d-flex justify-content-between"><span>پیش‌پرداخت</span><span>{toman(order.deposit)}</span></div>
+            <div className="d-flex justify-content-between"><span>باقی‌مانده بعد از کار</span><span>{toman(order.total - order.deposit)}</span></div>
+          </>
+        )}
+        {order.paid > 0 && <div className="d-flex justify-content-between text-success"><span>پرداخت‌شده</span><span>{toman(order.paid)}</span></div>}
         {seller && order.total !== null && (
           <>
             <div className="d-flex justify-content-between small muted"><span>سهم سایت ({faText(order.commission_percent)}٪)</span><span>{toman(order.commission)}</span></div>
@@ -133,11 +191,9 @@ function OrderView({ order, reload }) {
         )}
       </section>
       <section className="card p-3">
-        <div className="small muted">{seller ? 'خریدار' : 'فروشنده'}</div>
+        <div className="small muted">{seller ? 'مشتری' : 'فروشنده'}</div>
         <strong>{seller ? order.buyer_name : order.business.name}</strong>
-        {(seller ? order.buyer_phone : order.business.phone) && (
-          <a href={`tel:${seller ? order.buyer_phone : order.business.phone}`}><Phone size={16} /> {faText(seller ? order.buyer_phone : order.business.phone)}</a>
-        )}
+        {phone && <a href={`tel:${phone}`}><Phone size={16} /> {faText(phone)}</a>}
         <div className="small mt-2">{faText(order.place)}</div>
         {order.note && <p className="mb-0 mt-2" style={{ whiteSpace: 'pre-line' }}>{order.note}</p>}
       </section>
@@ -156,41 +212,66 @@ function OrderView({ order, reload }) {
         </section>
       )}
 
-      {can('pay') && (order.online
-        ? <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={() => run('pay', {})}>پرداخت {toman(order.total)}</button>
-        : <p className="alert alert-warning mb-0">پرداخت آنلاین هنوز فعال نشده است.</p>)}
-      {can('quote') && <button type="button" className="btn btn-primary btn-lg" onClick={() => setAsking('quote')}>{order.total === null ? 'اعلام قیمت' : 'تغییر قیمت'}</button>}
-      {can('done') && <button type="button" className="btn btn-primary btn-lg" disabled={busy}
-                              onClick={() => ask('done', 'کار انجام شد؟', 'از خریدار می‌خواهیم تأیید کند.', 'به خریدار خبر دادیم.', 'بله، انجام شد')}>انجام شد</button>}
-      {can('confirm') && <button type="button" className="btn btn-success btn-lg" disabled={busy}
-                                 onClick={() => ask('confirm', 'تحویل گرفتید؟', 'پول به فروشنده می‌رسد و برگشت‌پذیر نیست.', 'سفارش تمام شد.', 'بله، تأیید می‌کنم')}>تحویل گرفتم، تأیید می‌کنم</button>}
       {can('dispute') && <button type="button" className="btn btn-outline-danger" onClick={() => setAsking('dispute')}>مشکلی هست (اعتراض)</button>}
       {can('cancel') && <button type="button" className="btn btn-outline-danger" disabled={busy}
-                                onClick={() => ask('cancel', 'سفارش لغو شود؟', '', 'سفارش لغو شد.', 'بله، لغو کن')}>لغو سفارش</button>}
-      {can('reject') && <button type="button" className="btn btn-outline-danger" onClick={() => setAsking('reject')}>{order.paid_at ? 'نمی‌توانم انجام دهم (برگشت پول)' : 'رد سفارش'}</button>}
-      {asking && <Ask kind={asking} busy={busy} onClose={() => setAsking(null)} onSend={run} />}
+                                onClick={() => ask('cancel', 'سفارش لغو شود؟', order.paid ? 'پولی که داده‌اید برگردانده می‌شود.' : '', 'سفارش لغو شد.', 'بله، لغو کن')}>لغو سفارش</button>}
+      {can('reject') && <button type="button" className="btn btn-outline-danger" onClick={() => setAsking('reject')}>{order.paid ? 'نمی‌توانم انجام دهم (برگشت پول)' : 'رد درخواست'}</button>}
+      {asking === 'approve' && <Approve order={order} busy={busy} onClose={() => setAsking(null)} onSend={run} />}
+      {asking && asking !== 'approve' && <Ask kind={asking} busy={busy} onClose={() => setAsking(null)} onSend={run} />}
     </div>
   )
 }
 
+/** Accepting a booking: the price (when the listing had none) and what is paid in advance. */
+function Approve({ order, busy, onClose, onSend }) {
+  const priced = order.lines.every((l) => l.price !== null)
+  const [total, setTotal] = useState(order.total ? String(order.total) : '')
+  const [deposit, setDeposit] = useState(order.deposit ? String(order.deposit) : '')
+  const whole = Number(latin(total) || 0)
+  const { submit, busy: sending } = useSubmit(async () => {
+    if (!whole) throw new Error('قیمت کل را بنویسید.')
+    const first = Number(latin(deposit) || 0)
+    if (first < 1000 || first > whole) throw new Error('پیش‌پرداخت باید از ۱٬۰۰۰ تومان تا کل مبلغ باشد.')
+    await onSend('approve', { total: priced ? '' : latin(total), deposit: latin(deposit) }, 'تأیید شد و به مشتری خبر دادیم.')
+  })
+  return (
+    <Modal title="تأیید درخواست" onClose={onClose}>
+      <form onSubmit={submit}>
+        {priced ? <p className="fw-bold">مبلغ کل: {toman(whole)}</p> : <MoneyField label="قیمت کل" value={total} onChange={setTotal} />}
+        <MoneyField label="پیش‌پرداخت" value={deposit} onChange={setDeposit} />
+        {whole > 0 && (
+          <div className="chips mb-3" role="group" aria-label="پیش‌پرداخت پیشنهادی">
+            {[[20, '۲۰٪'], [30, '۳۰٪'], [50, '۵۰٪'], [100, 'کل مبلغ']].map(([p, text]) => {
+              const value = String(Math.max(1000, Math.round((whole * p) / 100)))
+              return <button type="button" key={p} aria-pressed={deposit === value} onClick={() => setDeposit(value)}>{text}</button>
+            })}
+          </div>
+        )}
+        <p className="small muted">مشتری تا ۴۸ ساعت فرصت دارد پیش‌پرداخت را بدهد؛ وگرنه روز آزاد می‌شود.</p>
+        <Submit busy={busy || sending} className="btn btn-primary btn-lg w-100">تأیید و اعلام به مشتری</Submit>
+      </form>
+    </Modal>
+  )
+}
+
 const ASK = {
-  quote: ['اعلام قیمت کل', 'قیمت برای خریدار فرستاده شد.'],
-  reject: ['چرا رد می‌کنید؟', 'سفارش رد شد.'],
+  done: ['چطور فرستادید؟', 'به خریدار خبر دادیم که ارسال شد.'],
+  reject: ['چرا رد می‌کنید؟', 'سفارش رد شد و دلیل به مشتری رسید.'],
   dispute: ['مشکل چیست؟', 'اعتراض ثبت شد.'],
 }
 
 function Ask({ kind, onClose, onSend }) {
   const [value, setValue] = useState('')
+  const optional = kind === 'done'
   const { submit, busy } = useSubmit(async () => {
-    if (!value.trim()) throw new Error(kind === 'quote' ? 'قیمت را بنویسید.' : 'دلیل را بنویسید.')
-    await onSend(kind, kind === 'quote' ? { total: latin(value) } : { reason: value }, ASK[kind][1])
+    if (!optional && !value.trim()) throw new Error('دلیل را بنویسید.')
+    await onSend(kind, optional ? { shipment: value } : { reason: value }, ASK[kind][1])
   })
   return (
     <Modal title={ASK[kind][0]} onClose={onClose}>
       <form onSubmit={submit}>
-        {kind === 'quote' ? <MoneyField label="قیمت کل" value={value} onChange={setValue} />
-          : <Field aria-label={ASK[kind][0]} textarea maxLength={300} value={value} onChange={setValue} />}
-        <Submit busy={busy} className="btn btn-primary btn-lg w-100">ثبت</Submit>
+        <Field aria-label={ASK[kind][0]} textarea maxLength={optional ? 200 : 300} placeholder={optional ? 'مثلاً: پیک، کد پیگیری پست (اختیاری)' : ''} value={value} onChange={setValue} />
+        <Submit busy={busy} className="btn btn-primary btn-lg w-100">{optional ? 'ثبت ارسال' : 'ثبت'}</Submit>
       </form>
     </Modal>
   )

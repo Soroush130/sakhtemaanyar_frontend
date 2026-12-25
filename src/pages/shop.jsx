@@ -2,19 +2,21 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ClipboardList, LogIn, Package, Phone, Store, Wrench } from 'lucide-react'
-import { fa, faText, latin, toman } from '../lib/format'
+import { fa, faText, latin } from '../lib/format'
 import { useAuth } from '../lib/auth'
 import { useApi, useTitle } from '../lib/hooks'
 import { Empty, Field, Load, Pager } from '../components/ui'
-import { Basket, StockNote, priceText } from './market'
+import { Catalogue, StockNote, priceText } from './market'
+import { Buy, CartBar, CartIcon } from '../components/cart'
 
-function ShopBar({ title }) {
+export function ShopBar({ title }) {
   const { user } = useAuth()
   return (
     <header className="topbar">
       <div className="page topbar-row">
         <Link to="/" className="topbar-mark" aria-label="صفحه اصلی" title="صفحه اصلی"><Store size={22} /></Link>
         <div className="topbar-id"><h1>{title || '\u00a0'}</h1><small>فروشگاه و خدمات ساختمون یار</small></div>
+        <CartIcon />
         {user
           ? <Link to="/orders" className="topbar-icon" aria-label="سفارش‌های من" title="سفارش‌های من"><ClipboardList size={20} /></Link>
           : <Link to="/login" className="topbar-icon" aria-label="ورود" title="ورود"><LogIn size={20} /></Link>}
@@ -54,13 +56,16 @@ const Picture = ({ item }) => (item.image ? <img src={item.image} alt="" loading
 
 export function ProductCard({ item }) {
   return (
-    <Link to={`/shop/products/${item.id}`} className="card shop-card">
-      <div className="shop-picture"><Picture item={item} /></div>
-      <strong>{item.title}</strong>
-      <span className="small muted">{[item.brand, item.seller.name, item.seller.city].filter(Boolean).join(' · ')}</span>
-      <span className="fw-bold">{priceText(item)}</span>
-      <StockNote item={item} />
-    </Link>
+    <div className="card shop-card">
+      <Link to={`/shop/products/${item.id}`} className="shop-card-body">
+        <div className="shop-picture"><Picture item={item} /></div>
+        <strong>{item.title}</strong>
+        <span className="small muted">{[item.brand, item.seller.name, item.seller.city].filter(Boolean).join(' · ')}</span>
+        <span className="fw-bold">{priceText(item)}</span>
+        <StockNote item={item} />
+      </Link>
+      <Buy item={item} block />
+    </div>
   )
 }
 
@@ -114,6 +119,7 @@ export function ShopProducts() {
             </>
           )}
         </Load>
+        <CartBar />
       </main>
     </>
   )
@@ -168,7 +174,8 @@ export function ShopStore() {
       <ShopBar title={state.data?.seller.name} />
       <main className="page page-narrow">
         <Tabs active="stores" />
-        <Load state={state}>{(data) => <Basket data={data} item={Number(params.get('item'))} reload={state.reload} />}</Load>
+        <Load state={state}>{(data) => <Catalogue data={data} item={Number(params.get('item'))} />}</Load>
+        <CartBar />
       </main>
     </>
   )
@@ -203,7 +210,7 @@ export function ShopProduct() {
               )}
               {own ? <p className="alert alert-info mb-0">این کسب‌وکار خودتان است.</p>
                 : item.stock === 0 ? <p className="alert alert-warning mb-0">این مورد فعلاً تمام شده است.</p>
-                  : <Link to={`/shop/stores/${seller.id}?item=${item.id}`} className="btn btn-primary btn-lg">{item.price === null ? 'درخواست قیمت' : `سفارش — ${toman(item.price)}`}</Link>}
+                  : <div className="buy-block"><Buy item={item} block /></div>}
               <section className="card p-3">
                 <div className="small muted">فروشنده</div>
                 <Link to={`/shop/stores/${seller.id}`} className="fw-bold">{seller.name}</Link>
@@ -213,6 +220,7 @@ export function ShopProduct() {
             </div>
           )}
         </Load>
+        <CartBar />
       </main>
     </>
   )

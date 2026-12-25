@@ -4,6 +4,8 @@ import { VersionToast } from './components/layout'
 import { useAuth } from './lib/auth'
 import { Notifications, Profile } from './pages/account'
 import Business from './pages/business'
+import Book from './pages/book'
+import Cart from './pages/cart'
 import Market, { Seller } from './pages/market'
 import Orders, { OrderPage } from './pages/orders'
 import { ShopProduct, ShopProducts, ShopStore, ShopStores } from './pages/shop'
@@ -79,6 +81,8 @@ export default function App() {
         <Route path="/shop/stores" element={<ShopStores />} />
         <Route path="/shop/stores/:businessId" element={<ShopStore key={location.pathname} />} />
         <Route path="/shop/products/:listingId" element={<ShopProduct key={location.pathname} />} />
+        <Route path="/shop/book/:listingId" element={<Book key={location.pathname} />} />
+        <Route path="/cart" element={<Cart />} />
         <Route path="/panel/*" element={<Suspense fallback={<div className="text-center muted py-5">در حال بارگذاری…</div>}><Panel /></Suspense>} />
         {/* old addresses: signing up and signing in are now the same page */}
         <Route path="/register" element={<Navigate to="/login" replace state={location.state} />} />

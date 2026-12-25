@@ -1,7 +1,7 @@
 /* A business's own page: registering, its catalogue and what customers see about it. */
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ImagePlus, Package, Plus, Trash2, Wrench } from 'lucide-react'
+import { FileCheck, ImagePlus, Package, Plus, Trash2, Wrench } from 'lucide-react'
 import { api } from '../lib/api'
 import { fa, faText, latin } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
@@ -9,6 +9,7 @@ import { shrink } from '../lib/image'
 import { TopBar } from '../components/layout'
 import { priceText } from './market'
 import { OrderRows } from './orders'
+import Schedule from './schedule'
 import { Sales, Wallet } from './wallet'
 import { Chips, Empty, Field, Load, Modal, MoneyField, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
 
@@ -48,12 +49,13 @@ export default function Business() {
                   {data.business.status_reason && <span className="d-block fw-bold">دلیل: {data.business.status_reason}</span>}
                 </div>
                 <div className="switch switch-many mb-3" role="group" aria-label="بخش‌ها">
-                  {[['list', 'محصولات'], ['orders', 'سفارش‌ها'], ['money', 'پول من'], ['report', 'گزارش'], ['profile', 'مشخصات']].map(([key, text]) => (
+                  {[['list', 'محصولات'], ['orders', 'سفارش‌ها'], ['calendar', 'تقویم'], ['money', 'پول من'], ['report', 'گزارش'], ['profile', 'مشخصات']].map(([key, text]) => (
                     <button type="button" key={key} aria-current={view === key ? 'page' : undefined} onClick={() => setParams(key === 'list' ? {} : { view: key })}>{text}</button>
                   ))}
                 </div>
                 {view === 'profile' ? <ProfileForm data={data} reload={state.reload} />
                   : view === 'orders' ? <OrderRows path="/market/business/orders/" />
+                    : view === 'calendar' ? <Schedule />
                     : view === 'money' ? <Wallet /> : view === 'report' ? <Sales /> : <Catalogue />}
               </>
             )
@@ -93,10 +95,15 @@ function ProfileForm({ data, reload }) {
     address: b?.address || '', about: b?.about || '',
   })
   const [logo, setLogo] = useState(null)
+  const [license, setLicense] = useState(null)
   const { submit, busy, errors } = useSubmit(async () => {
-    await api('/market/business/', { method: b ? 'PATCH' : 'POST', body: await post(values, 'logo', logo) })
+    if (!b?.license && !license) throw new Error('عکس یا PDF مجوز کسب‌وکار را انتخاب کنید.')
+    const body = await post(values, 'logo', logo)
+    if (license) body.append('license', license.type.startsWith('image/') ? await shrink(license) : license)
+    await api('/market/business/', { method: b ? 'PATCH' : 'POST', body })
     toast(b ? 'ذخیره شد.' : 'کسب‌وکار شما ثبت شد و پس از تأیید دیده می‌شود.')
     setLogo(null)
+    setLicense(null)
     reload()
   })
   return (
@@ -107,7 +114,18 @@ function ProfileForm({ data, reload }) {
       <Field label="شهر" maxLength={60} required {...bind('city')} error={errors.city} />
       <Field label="آدرس (اختیاری)" maxLength={300} {...bind('address')} error={errors.address} />
       <Field label="معرفی کوتاه (اختیاری)" textarea maxLength={1000} {...bind('about')} error={errors.about} />
-      <PictureField label="نشان یا عکس" current={b?.logo} file={logo} onChange={setLogo} />
+      <PictureField label="نشان یا عکس (اختیاری)" current={b?.logo} file={logo} onChange={setLogo} />
+      <div className="mb-3">
+        <span className="form-label d-block">مجوز کسب‌وکار {!b?.license && <span className="text-danger">(لازم است)</span>}</span>
+        <label className={`btn btn-outline-primary mb-0${errors.license ? ' border-danger' : ''}`}>
+          <FileCheck size={18} /> {b?.license ? 'عوض کردن مجوز' : 'انتخاب عکس یا PDF مجوز'}
+          <input type="file" accept="image/jpeg,image/png,application/pdf" className="visually-hidden" onChange={(e) => setLicense(e.target.files[0] || null)} />
+        </label>
+        {license && <span className="small text-break ms-2">{license.name}</span>}
+        {b?.license && !license && <a className="small ms-2" href={b.license} target="_blank" rel="noreferrer">دیدن مجوز فعلی</a>}
+        <span className="form-text d-block">پروانه‌ی کسب یا مجوز فعالیت. فقط شما و مدیر سایت آن را می‌بینید. تا ۵ مگابایت.</span>
+        {errors.license && <span className="invalid-feedback d-block">{errors.license}</span>}
+      </div>
       <p className="alert alert-info">
         ثبت‌نام رایگان است. از هر فروش، {faText(data.commission_percent)} درصد سهم سایت کم می‌شود.
       </p>
@@ -184,7 +202,7 @@ function ListingModal({ item, all, onClose, onDone }) {
       <form onSubmit={submit}>
         <Chips label="چیست؟" options={[['product', 'محصول'], ['service', 'خدمت']]} {...bind('kind')} />
         <Field label="نام" maxLength={80} required placeholder={service ? 'نظافت راه‌پله' : 'لامپ کم‌مصرف'} {...bind('title')} error={errors.title} />
-        <MoneyField label={service ? 'قیمت (خالی: پس از بررسی اعلام می‌کنم)' : 'قیمت'} {...bind('price')} />
+        <MoneyField label={service ? 'قیمت (خالی: هنگام تأیید اعلام می‌کنم)' : 'قیمت'} {...bind('price')} />
         {errors.price && <p className="text-danger small">{errors.price}</p>}
         <Field label="واحد (اختیاری)" maxLength={20} placeholder={service ? 'هر بار' : 'عدد'} {...bind('unit')} error={errors.unit} />
         {!service && (
