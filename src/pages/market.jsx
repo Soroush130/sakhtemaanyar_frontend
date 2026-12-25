@@ -40,7 +40,7 @@ export default function Market() {
                 <Link key={s.id} to={`/market/${s.id}${keep(place)}`} className="card market-item mb-2 text-decoration-none">
                   {s.logo ? <img src={s.logo} alt="" className="market-thumb" /> : <span className="market-thumb"><Store size={24} /></span>}
                   <span className="flex-grow-1">
-                    <strong className="d-block">{s.name}</strong>
+                    <strong className="d-block">{s.name}{s.own && <span className="badge text-bg-info ms-2">فروشگاه شما</span>}</strong>
                     <span className="small muted d-block">{s.category} · {s.city}</span>
                     {s.about && <span className="small d-block market-about">{s.about}</span>}
                   </span>
