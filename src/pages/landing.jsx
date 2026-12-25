@@ -159,6 +159,10 @@ export default function Landing() {
                 {[['instagram_url', 'اینستاگرام'], ['telegram_url', 'تلگرام'], ['linkedin_url', 'لینکدین']].map(([key, label]) =>
                   site[key] && <a key={key} href={site[key]} target="_blank" rel="noreferrer">{label}</a>)}
               </div>
+              {/* Enamad trust seal. It checks the Referer, so keep referrerPolicy="origin" and no rel="noreferrer". */}
+              <a className="enamad-seal" referrerPolicy="origin" target="_blank" href="https://trustseal.enamad.ir/?id=9461382&Code=Ytn5f6xrQMoUqBEKIqGYlg9XnpsG6gRy">
+                <img referrerPolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=9461382&Code=Ytn5f6xrQMoUqBEKIqGYlg9XnpsG6gRy" alt="نماد اعتماد الکترونیکی" code="Ytn5f6xrQMoUqBEKIqGYlg9XnpsG6gRy" />
+              </a>
             </div>
             <div className="col-md-3">
               <h6>ارتباط با ما</h6>

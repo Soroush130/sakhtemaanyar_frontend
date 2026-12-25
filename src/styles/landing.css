@@ -108,6 +108,8 @@
 .footer-logo { font-size: 1.6rem; font-weight: 900; color: var(--sy-cream); }
 .footer h6 { color: var(--sy-cream); }
 .footer-divider { border-color: rgba(198,172,147,.3); }
+.enamad-seal { display: inline-block; margin-top: 1rem; padding: .5rem; background: #fff; border-radius: .75rem; }
+.enamad-seal img { display: block; width: 100px; min-height: 100px; object-fit: contain; }
 .footer .text-muted { color: var(--sy-tan) !important; }
 
 .landing .modal-content { border: 0; border-radius: 20px; }
