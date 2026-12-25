@@ -3,7 +3,6 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { VersionToast } from './components/layout'
 import { useAuth } from './lib/auth'
 import { Notifications, Profile } from './pages/account'
-import Business from './pages/business'
 import Book from './pages/book'
 import Cart from './pages/cart'
 import Market, { Seller } from './pages/market'
@@ -26,6 +25,7 @@ import ResidentDashboard from './pages/resident'
 
 // downloaded only by those who open it
 const Panel = lazy(() => import('./panel'))
+const ShopPanel = lazy(() => import('./shop-panel'))
 
 /** Signed-in pages. The server enforces access; this only sends visitors to the login page. */
 function Private({ children }) {
@@ -39,7 +39,6 @@ const PRIVATE = [
   ['/join/:code', <SelectBuilding />],
   ['/complete/:requestId', <CompleteMembership />],
   ['/profile', <Profile />],
-  ['/business', <Business />],
   ['/market', <Market />],
   ['/market/:businessId', <Seller />],
   ['/orders', <Orders />],
@@ -83,6 +82,8 @@ export default function App() {
         <Route path="/shop/products/:listingId" element={<ShopProduct key={location.pathname} />} />
         <Route path="/shop/book/:listingId" element={<Book key={location.pathname} />} />
         <Route path="/cart" element={<Cart />} />
+        {/* not keyed by URL like the pages below: its frame and menu stay while its pages change */}
+        <Route path="/business/*" element={<Private><Suspense fallback={<div className="text-center muted py-5">در حال بارگذاری…</div>}><ShopPanel /></Suspense></Private>} />
         <Route path="/panel/*" element={<Suspense fallback={<div className="text-center muted py-5">در حال بارگذاری…</div>}><Panel /></Suspense>} />
         {/* old addresses: signing up and signing in are now the same page */}
         <Route path="/register" element={<Navigate to="/login" replace state={location.state} />} />

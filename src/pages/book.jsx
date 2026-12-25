@@ -72,7 +72,7 @@ function Form({ data, days, places, reload }) {
     }
   })
 
-  if (own) return <p className="alert alert-info">این خدمت کسب‌وکار خودتان است. روزهای قابل رزرو را از <Link to="/business?view=calendar">تقویم</Link> تنظیم کنید.</p>
+  if (own) return <p className="alert alert-info">این خدمت کسب‌وکار خودتان است. روزهای قابل رزرو را از <Link to="/business/calendar">تقویم</Link> تنظیم کنید.</p>
 
   return (
     <form onSubmit={submit} className="d-grid gap-3">

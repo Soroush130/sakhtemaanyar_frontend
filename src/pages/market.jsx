@@ -46,10 +46,10 @@ export default function Market() {
               {data.categories.length > 1 && <Chips label="دسته" options={[['', 'همه'], ...data.categories.map(([id, name]) => [String(id), name])]} value={category} onChange={setCategory} />}
               {data.sellers.length === 0 && <Empty>{q || category ? 'چیزی پیدا نشد.' : 'هنوز فروشنده‌ای در بازار نیست.'}</Empty>}
               {data.sellers.map((s) => (
-                <Link key={s.id} to={`/market/${s.id}${keep(place)}`} className="card market-item mb-2 text-decoration-none">
+                <Link key={s.id} to={s.own ? '/business' : `/market/${s.id}${keep(place)}`} className="card market-item mb-2 text-decoration-none">
                   {s.logo ? <img src={s.logo} alt="" className="market-thumb" /> : <span className="market-thumb"><Store size={24} /></span>}
                   <span className="flex-grow-1">
-                    <strong className="d-block">{s.name}{s.own && <span className="badge text-bg-info ms-2">فروشگاه شما</span>}</strong>
+                    <strong className="d-block">{s.name}{s.own && <span className="badge text-bg-info ms-2">فروشگاه شما · مدیریت</span>}</strong>
                     <span className="small muted d-block">{s.category} · {s.city}</span>
                     {s.about && <span className="small d-block market-about">{s.about}</span>}
                   </span>
@@ -92,7 +92,7 @@ export function Catalogue({ data, place, item }) {
         <span className="small muted">{seller.city}{seller.address && `، ${seller.address}`}</span>
         <a href={`tel:${seller.phone}`} className="fw-bold mt-1"><Phone size={16} /> {faText(seller.phone)}</a>
       </div>
-      {data.own && <p className="alert alert-info">این کسب‌وکار خودتان است؛ مشتری آن را این‌طور می‌بیند.</p>}
+      {data.own && <p className="alert alert-info">این کسب‌وکار خودتان است؛ مشتری آن را این‌طور می‌بیند. <Link to="/business" className="fw-bold">رفتن به پنل فروشگاه</Link></p>}
       {listings.length === 0 && <Empty>هنوز چیزی ثبت نشده است.</Empty>}
       {sorted.map((i) => (
         <div key={i.id} className="card market-item listing mb-2">

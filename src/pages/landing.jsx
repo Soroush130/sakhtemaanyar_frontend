@@ -6,7 +6,6 @@ import { useAuth } from '../lib/auth'
 import { fa, faText, jalali } from '../lib/format'
 import { useApi, useTitle } from '../lib/hooks'
 import HeroBuilding from '../components/HeroBuilding'
-import { ProductCard } from './shop'
 import { Field, Modal, Submit, useFields, useSubmit, useToast } from '../components/ui'
 import '../styles/landing.css'
 
@@ -20,7 +19,6 @@ export default function Landing() {
   const [menu, setMenu] = useState(false)
   const [modal, setModal] = useState(null)
   const [shop, setShop] = useState(false)
-  const latest = useApi('/shop/products/').data?.products.slice(0, 4)
   // "/#contact" from another page: the sections are only there once the content has arrived
   useEffect(() => {
     if (data && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
@@ -38,7 +36,7 @@ export default function Landing() {
           <div className={`collapse navbar-collapse${menu ? ' show' : ''}`}>
             <ul className="navbar-nav me-auto">
               <li className="nav-item dropdown" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setShop(false)}>
-                <button type="button" className="nav-link dropdown-toggle btn btn-link" aria-expanded={shop} onClick={() => setShop(!shop)}>فروشگاه و خدمات</button>
+                <button type="button" className="nav-link dropdown-toggle" aria-expanded={shop} onClick={() => setShop(!shop)}>فروشگاه و خدمات</button>
                 <ul className={`dropdown-menu${shop ? ' show' : ''}`}>
                   <li><Link className="dropdown-item" to="/shop/stores">فروشگاه‌ها</Link></li>
                   <li><Link className="dropdown-item" to="/shop">محصولات و خدمات</Link></li>
@@ -79,19 +77,6 @@ export default function Landing() {
           </div>
         </div>
       </section>
-
-      {latest?.length > 0 && (
-        <section id="shop" className="py-5">
-          <div className="container">
-            <h2 className="section-title text-center mb-4">تازه‌های فروشگاه و خدمات</h2>
-            <div className="shop-grid">{latest.map((i) => <ProductCard key={i.id} item={i} />)}</div>
-            <div className="text-center mt-4">
-              <Link className="btn btn-teal-solid me-2" to="/shop">همه‌ی محصولات</Link>
-              <Link className="btn btn-outline-teal" to="/shop/stores">فروشگاه‌ها</Link>
-            </div>
-          </div>
-        </section>
-      )}
 
       <section id="features" className="py-5">
         <div className="container">

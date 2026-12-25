@@ -7,7 +7,7 @@ import { fa, jalali, noon } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { DatePicker } from '../components/datepicker'
 import { Empty, Field, Load, Submit, useSubmit, useToast } from '../components/ui'
-import { dayName } from './book'
+import { dayName } from '../pages/book'
 
 // the numbers the server goes by, in the order of the Iranian week
 const WEEK = [[5, 'شنبه'], [6, 'یکشنبه'], [0, 'دوشنبه'], [1, 'سه‌شنبه'], [2, 'چهارشنبه'], [3, 'پنجشنبه'], [4, 'جمعه']]
@@ -46,16 +46,19 @@ function Form({ data, reload }) {
     if (iso) setOff((list) => [...new Set([...list, iso])].sort())
   }
   return (
-    <>
-      <section className="card p-3 mb-3">
+    <div className="row g-3 align-items-start">
+      <div className="col-lg-5">
+      <section className="card p-3">
         <h2 className="h6 fw-bold">رزروهای پیش رو</h2>
         {data.bookings.length === 0 && <Empty>هنوز رزروی تأیید نشده است.</Empty>}
         {data.bookings.map((b) => (
-          <Link key={b.id} to={`/orders/${b.id}`} className="d-flex justify-content-between gap-2 py-2 border-bottom text-decoration-none">
+          <Link key={b.id} to={`/business/orders/${b.id}`} className="d-flex justify-content-between gap-2 py-2 border-bottom text-decoration-none">
             <strong>{dayName(b.date)}</strong><span className="small text-end">{b.title} · {b.buyer}</span>
           </Link>
         ))}
       </section>
+      </div>
+      <div className="col-lg-7">
       <form className="card p-3" onSubmit={submit}>
         <p className="small muted">مشتری فقط روزهایی را می‌تواند رزرو کند که اینجا کاری باشد و هنوز جا داشته باشد (تا ۶۰ روز جلو). الان {fa(data.free)} روز خالی دارید.</p>
         <span className="form-label d-block">روزهای کاری</span>
@@ -74,6 +77,7 @@ function Form({ data, reload }) {
         <div className="mb-3"><DatePicker label="افزودن روز تعطیل" value="" min={`${now.year}/${now.month}/${now.day}`} years={[now.year, now.year + 1]} onChange={addOff} compact /></div>
         <Submit busy={busy} className="btn btn-primary btn-lg w-100">ذخیره‌ی تقویم</Submit>
       </form>
-    </>
+      </div>
+    </div>
   )
 }

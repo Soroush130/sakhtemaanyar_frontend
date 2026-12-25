@@ -464,3 +464,19 @@ dialog.sheet.viewer { width: min(760px, calc(100vw - 1rem)); }
 .shop-specs > div { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid #e8d9c8; }
 .shop-specs dt { font-weight: 400; color: var(--sy-muted); }
 .shop-specs dd { margin: 0; font-weight: 600; text-align: end; }
+
+/* the way into one's own shop, and the shop's home */
+.shop-door { display: flex; align-items: center; gap: .8rem; margin-top: .8rem; padding: .75rem 1rem; border-radius: 18px; background: var(--sy-ink); color: var(--sy-cream); text-decoration: none; }
+.shop-door:hover { color: var(--sy-paper); }
+.shop-door small { display: block; opacity: .75; }
+.menu-list > .menu-shop { background: var(--sy-ink); color: var(--sy-cream); font-weight: 700; padding: 0 .9rem; border-radius: 16px; margin-bottom: .4rem; }
+.menu-list .menu-shop .badge { margin-inline-start: auto; background: var(--sy-coral); color: var(--sy-ink); }
+.menu-list > .menu-head { min-height: 0; font-size: .8rem; color: var(--sy-muted); padding: .9rem .25rem .2rem; }
+
+/* the shop panel's tables */
+.table td.cell-wrap { white-space: normal; min-width: 11rem; }
+.cell-thumb { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--sy-glow); color: var(--sy-brick-deep); }
+.row-actions { display: inline-flex; flex-wrap: wrap; gap: .35rem; }
+.row-actions .btn { min-height: 38px; }
+@media (max-width: 767.98px) { .table td.cell-wrap { min-width: 0; } .row-actions .btn { min-height: 44px; } }
+.table dialog { white-space: normal; text-align: start; font-size: 1rem; }

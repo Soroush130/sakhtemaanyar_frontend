@@ -208,7 +208,7 @@ export function ShopProduct() {
                   <dl className="shop-specs">{item.specs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{faText(value)}</dd></div>)}</dl>
                 </section>
               )}
-              {own ? <p className="alert alert-info mb-0">این کسب‌وکار خودتان است.</p>
+              {own ? <p className="alert alert-info mb-0">این کسب‌وکار خودتان است. <Link to="/business/catalogue" className="fw-bold">مدیریت در پنل فروشگاه</Link></p>
                 : item.stock === 0 ? <p className="alert alert-warning mb-0">این مورد فعلاً تمام شده است.</p>
                   : <div className="buy-block"><Buy item={item} block /></div>}
               <section className="card p-3">

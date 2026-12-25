@@ -7,7 +7,7 @@ import { date, fa, faText, latin, toman } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { PERIODS, range, Trend } from './report'
 import { daysFromNow, JalaliField } from '../components/money'
-import { Chips, Empty, Field, Load, Modal, MoneyField, Submit, useFields, useSubmit, useToast } from '../components/ui'
+import { Chips, Field, Load, Modal, MoneyField, Submit, useFields, useSubmit, useToast } from '../components/ui'
 
 export const shownAccount = (value) => (value.startsWith('IR') ? value : value.replace(/(.{4})(?=.)/g, '$1 '))
 
@@ -45,11 +45,13 @@ export function Wallet() {
         const done = () => { setEditing(false); setAsking(false); state.reload() }
         return (
           <>
-            <div className="card p-3 mb-3 text-center">
-              <span className="muted">قابل تسویه</span>
-              <strong className="display-6 fw-bold">{toman(data.balance)}</strong>
-              <span className="small muted">منتظر تأیید خریدار: {toman(data.held)} · واریزشده: {toman(data.paid)}</span>
+            <div className="stats mb-3">
+              {[['قابل تسویه', data.balance], ['نزد سایت تا پایان سفارش', data.held], ['واریزشده تا امروز', data.paid]].map(([label, amount]) => (
+                <div className="card p-3" key={label}><span className="muted small">{label}</span><b>{toman(amount)}</b></div>
+              ))}
             </div>
+            <div className="row g-3 align-items-start">
+            <div className="col-lg-5">
             {!to ? (
               <div className="card p-3 mb-3">
                 <h2 className="h6 fw-bold">پول به کدام حساب واریز شود؟</h2>
@@ -73,17 +75,36 @@ export function Wallet() {
               </>
             )}
 
-            {data.payouts.length === 0 && <Empty>هنوز تسویه‌ای نداشته‌اید.</Empty>}
-            {data.payouts.map((p) => (
-              <div key={p.id} className="card p-3 mb-2">
-                <div className="d-flex justify-content-between gap-2">
-                  <strong>{toman(p.amount)}</strong><span className={`badge text-bg-${TONE[p.status]}`}>{p.status_label}</span>
-                </div>
-                <div className="small muted">{date(p.created_at)}{p.tracking && ` · پیگیری ${faText(p.tracking)}`}</div>
-                {p.reason && <div className="small text-danger">دلیل: {p.reason}</div>}
-                {p.receipt && <a href={p.receipt} target="_blank" rel="noreferrer">دیدن رسید واریز</a>}
-              </div>
-            ))}
+            </div>
+            <div className="col-lg-7">
+              <section className="card p-3">
+                <h2 className="h6 fw-bold">درخواست‌های تسویه</h2>
+                {data.payouts.length === 0 ? <p className="muted mb-0">هنوز تسویه‌ای نداشته‌اید.</p> : (
+                  <div className="table-responsive">
+                    <table className="table stack">
+                      <thead><tr><th>تاریخ</th><th>مبلغ</th><th>وضعیت</th><th>پیگیری و رسید</th></tr></thead>
+                      <tbody>
+                        {data.payouts.map((p) => (
+                          <tr key={p.id}>
+                            <td data-label="تاریخ">{date(p.created_at)}</td>
+                            <td data-label="مبلغ" className="fw-bold">{toman(p.amount)}</td>
+                            <td data-label="وضعیت">
+                              <span className={`badge text-bg-${TONE[p.status]}`}>{p.status_label}</span>
+                              {p.reason && <span className="small text-danger d-block">دلیل: {p.reason}</span>}
+                            </td>
+                            <td data-label="پیگیری و رسید">
+                              {p.tracking && <span className="small d-block">{faText(p.tracking)}</span>}
+                              {p.receipt ? <a href={p.receipt} target="_blank" rel="noreferrer">دیدن رسید واریز</a> : !p.tracking && '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </div>
+            </div>
 
             {editing && (
               <Modal title="شماره حساب" onClose={() => setEditing(false)}>
@@ -134,10 +155,10 @@ export function Sales() {
         {(data) => (
           <>
             <p className="muted">{faText(data.period)}</p>
-            <div className="row g-2 mb-3">
+            <div className="stats mb-3">
               {[['سهم شما', toman(data.share)], ['فروش', toman(data.gross)], ['سهم سایت', toman(data.commission)],
                 ['سفارش تمام‌شده', fa(data.count)]].map(([label, value]) => (
-                <div className="col-6" key={label}><div className="card p-3 h-100 stat"><span className="small muted">{label}</span><b>{value}</b></div></div>
+                <div className="card p-3" key={label}><span className="small muted">{label}</span><b>{value}</b></div>
               ))}
             </div>
             {data.cancelled > 0 && <p className="small muted">{fa(data.cancelled)} سفارشِ پرداخت‌شده لغو شده است.</p>}

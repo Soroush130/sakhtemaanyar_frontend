@@ -1,6 +1,6 @@
 /* Orders: the buyer's list, and the one page both sides work on. */
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { Phone } from 'lucide-react'
 import { api } from '../lib/api'
 import { date, fa, faText, latin, toman } from '../lib/format'
@@ -13,6 +13,44 @@ import { dayName } from './book'
 
 const TONE = { requested: 'warning', awaiting: 'warning', paid: 'progress', preparing: 'progress', done: 'progress', disputed: 'danger', completed: 'success', cancelled: 'secondary', refund_due: 'danger', refunded: 'secondary' }
 export const OrderBadge = ({ order }) => <span className={`badge text-bg-${TONE[order.status]}`}>{order.status_label}</span>
+
+/** What the seller has to do about an order, as buttons right in the shop's lists. */
+export function SellerActions({ order, onDone }) {
+  const toast = useToast()
+  const confirm = useConfirm()
+  const [asking, setAsking] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const goods = order.kind === 'goods'
+  const can = (action) => order.actions.includes(action)
+  const run = async (action, body, done) => {
+    setBusy(true)
+    try {
+      await api(`/market/orders/${order.id}/${action}/`, { method: 'POST', body })
+      toast(done)
+      setAsking(null)
+    } catch (e) {
+      toast(e.message, true)
+    }
+    setBusy(false)
+    onDone()
+  }
+  const finished = async () => {
+    if (await confirm({ title: 'کار انجام شد؟', text: 'به مشتری خبر می‌دهیم.', ok: 'بله، انجام شد' })) run('done', {}, 'به مشتری خبر دادیم.')
+  }
+  const request = order.status === 'requested'
+  if (!(request && can('approve')) && !can('prepare') && !can('done')) return '—'
+  return (
+    <span className="row-actions">
+      {request && can('approve') && <button type="button" className="btn btn-sm btn-primary" onClick={() => setAsking('approve')}>تأیید درخواست</button>}
+      {request && can('reject') && <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setAsking('reject')}>رد</button>}
+      {can('prepare') && <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => run('prepare', {}, 'به خریدار خبر دادیم.')}>شروع آماده‌سازی</button>}
+      {can('done') && <button type="button" className={`btn btn-sm ${can('prepare') ? 'btn-outline-primary' : 'btn-primary'}`} disabled={busy}
+                              onClick={() => (goods ? setAsking('done') : finished())}>{goods ? 'ارسال شد' : 'کار انجام شد'}</button>}
+      {asking === 'approve' && <Approve order={order} busy={busy} onClose={() => setAsking(null)} onSend={run} />}
+      {asking && asking !== 'approve' && <Ask kind={asking} onClose={() => setAsking(null)} onSend={run} />}
+    </span>
+  )
+}
 
 export function OrderRows({ path }) {
   const [page, setPage] = useState(1)
@@ -39,25 +77,33 @@ export function OrderRows({ path }) {
 }
 
 export default function Orders() {
-  useTitle('سفارش‌های من')
+  useTitle('خریدهای من')
+  const news = useApi('/notifications/unread-count/')
   const [params] = useSearchParams()
   const place = params.get('for')
   return (
     <>
-      <TopBar title="سفارش‌های من" back={place ? `/market?for=${place}` : homeFor(place)} />
-      <main className="page page-narrow"><OrderRows path="/market/orders/" /></main>
+      <TopBar title="خریدهای من" back={place ? `/market?for=${place}` : homeFor(place)} />
+      <main className="page page-narrow">
+        {news.data?.shop && (
+          <p className="alert alert-info">این‌ها خریدهای خود شماست. سفارش و درخواست‌های مشتریانتان در <Link to="/business/orders" className="fw-bold">پنل فروشگاه</Link> است.</p>
+        )}
+        <OrderRows path="/market/orders/" />
+      </main>
     </>
   )
 }
 
 export function OrderPage() {
   const { orderId } = useParams()
+  const [params] = useSearchParams()
   const state = useApi(`/market/orders/${orderId}/`)
   useTitle(`سفارش ${faText(orderId)}`)
-  const seller = state.data?.side === 'seller'
+  // the seller reads an order inside the shop panel, whichever link brought them
+  if (state.data?.side === 'seller') return <Navigate to={`/business/orders/${orderId}${params.toString() && `?${params}`}`} replace />
   return (
     <>
-      <TopBar title={`سفارش ${faText(orderId)}`} subtitle={seller ? 'سفارش مشتری' : state.data?.business.name} back={seller ? '/business?view=orders' : '/orders'} />
+      <TopBar title={`سفارش ${faText(orderId)}`} subtitle={state.data?.business.name} back="/orders" />
       <main className="page page-narrow">
         <Load state={state}>{(order) => <OrderView order={order} reload={state.reload} />}</Load>
       </main>
@@ -104,7 +150,7 @@ function Steps({ order }) {
   )
 }
 
-function OrderView({ order, reload }) {
+export function OrderView({ order, reload }) {
   const toast = useToast()
   const confirm = useConfirm()
   const [params] = useSearchParams()

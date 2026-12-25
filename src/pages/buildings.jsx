@@ -12,6 +12,7 @@ export default function SelectBuilding() {
   useTitle('انتخاب ساختمان')
   const { user } = useAuth()
   const state = useApi('/buildings/mine/')
+  const news = useApi('/notifications/unread-count/')
   const { code: invited } = useParams()
   const [params] = useSearchParams()
   const toast = useToast()
@@ -33,12 +34,14 @@ export default function SelectBuilding() {
   // Most people have one home: go straight to it.
   const only = state.data?.buildings.length === 1 && state.data.buildings[0]
   if (only && !invited && !params.has('all')) return <Navigate to={homeOf(only)} replace />
+  // a seller who belongs to no building has one place to go
+  if (news.data?.shop && state.data?.buildings.length === 0 && state.data.requests.length === 0 && !invited && !params.has('all')) return <Navigate to="/business" replace />
   const member = invite && state.data?.buildings.find((b) => b.id === invite.id)
   if (member) return <Navigate to={homeOf(member)} replace />
 
   return (
     <>
-      <TopBar title="انتخاب ساختمان" subtitle={`سلام ${user.full_name}`} />
+      <TopBar title="انتخاب ساختمان" subtitle={`سلام ${user.full_name}`} shopButton narrow />
       <main className="page page-narrow">
         <Load state={state}>
           {(data) => (
@@ -69,7 +72,7 @@ export default function SelectBuilding() {
               </div>
               <p className="small text-center">
                 <Link to="/shop" className="d-block mb-2">خرید از فروشگاه و خدمات</Link>
-                فروشگاه لوازم ساختمانی یا شرکت خدماتی دارید؟ <Link to="/business" className="fw-bold">کسب‌وکارتان را رایگان ثبت کنید</Link>
+                {!news.data?.shop && <>فروشگاه لوازم ساختمانی یا شرکت خدماتی دارید؟ <Link to="/business" className="fw-bold">کسب‌وکارتان را رایگان ثبت کنید</Link></>}
               </p>
               {data.requests.length > 0 && (
                 <div className="card p-3">
