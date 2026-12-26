@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 
 export function useTitle(title) {
-  useEffect(() => { document.title = title ? `${title} | ساختمون یار` : 'ساختمون یار' }, [title])
+  useEffect(() => { document.title = title ? `${title} | ساختمان یار` : 'ساختمان یار' }, [title])
 }
 
 export function useApi(path) {

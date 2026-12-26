@@ -7,7 +7,7 @@ const UPDATED = 'دی ۱۴۰۵'
 
 const TERMS = [
   ['این سامانه چه کاری می‌کند', [
-    'ساختمون یار ابزاری برای ثبت و پیگیری حساب ساختمان است: هزینه‌ها، سهم واحدها، پرداخت‌ها، تعمیرات و رویدادها.',
+    'ساختمان یار ابزاری برای ثبت و پیگیری حساب ساختمان است: هزینه‌ها، سهم واحدها، پرداخت‌ها، تعمیرات و رویدادها.',
     'شارژ و هزینه‌ی ساختمان از سایت نمی‌گذرد: ساکن مستقیم به کارتی واریز می‌کند که مدیر ساختمان وارد کرده، و تأیید آن با مدیر است.',
     'بازار خدمات جایی است که کسب‌وکارهای ساختمانی محصول و خدمت خود را معرفی می‌کنند و مدیر یا ساکن سفارش می‌دهد.',
   ]],
@@ -76,7 +76,7 @@ function Page({ title, sections, other }) {
   useEffect(() => { window.scrollTo(0, 0) }, [title])
   return (
     <main className="page page-narrow legal">
-      <Link to="/" className="d-inline-block mb-3"><img src="/brand/logo.svg" alt="ساختمون یار" width="110" /></Link>
+      <Link to="/" className="d-inline-block mb-3"><img src="/brand/logo.svg" alt="ساختمان یار" width="110" /></Link>
       <h1 className="h4 fw-bold">{title}</h1>
       <p className="small muted">آخرین به‌روزرسانی: {UPDATED}</p>
       {sections.map(([heading, lines]) => (

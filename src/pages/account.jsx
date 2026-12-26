@@ -7,10 +7,10 @@ import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { useConfirm, Badge, Empty, Field, Load, Pager, Submit, useFields, useSubmit, useToast } from '../components/ui'
 
-const ROLE_NAMES = { manager: 'مدیر', deputy: 'معاون', resident: 'ساکن', owner: 'مالک' }
+const ROLE_NAMES = { manager: 'مدیر', resident: 'ساکن', owner: 'مالک' }
 /** "ساکن · واحد ۳": one person may have several units in a building. */
 export const roleOf = (b) => `${ROLE_NAMES[b.role]}${b.unit_number != null ? ` · واحد ${faText(b.unit_number)}` : ''}`
-export const homeOf = (b) => (b.role === 'manager' || b.role === 'deputy' ? `/buildings/${b.id}/manage` : `/units/${b.unit_id}`)
+export const homeOf = (b) => (b.role === 'manager' ? `/buildings/${b.id}/manage` : `/units/${b.unit_id}`)
 
 export function Profile() {
   useTitle('پروفایل کاربری')

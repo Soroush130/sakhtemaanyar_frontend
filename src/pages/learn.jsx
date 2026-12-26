@@ -17,7 +17,7 @@ export const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${fa(Math.round(byte
 export default function Learn() {
   return (
     <>
-      <TopBar title="آموزش" subtitle="کار با ساختمون یار" back="/buildings" />
+      <TopBar title="آموزش" subtitle="کار با ساختمان یار" back="/buildings" />
       <main className="page page-narrow"><GuideList /></main>
     </>
   )

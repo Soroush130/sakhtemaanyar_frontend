@@ -37,10 +37,10 @@ export function InviteResident({ unit, code, className = 'btn btn-sm btn-outline
   const toast = useToast()
   const invite = async () => {
     const url = `${window.location.origin}/${unit.phone ? 'login' : `join/${code}`}`
-    const text = unit.phone ? `برای دیدن حساب واحد ${faText(unit.number)} با شماره ${unit.phone} وارد ساختمون یار شوید:`
-      : `برای عضویت واحد ${faText(unit.number)} در ساختمون یار:`
+    const text = unit.phone ? `برای دیدن حساب واحد ${faText(unit.number)} با شماره ${unit.phone} وارد ساختمان یار شوید:`
+      : `برای عضویت واحد ${faText(unit.number)} در ساختمان یار:`
     try {
-      if (navigator.share) return await navigator.share({ title: 'ساختمون یار', text, url })
+      if (navigator.share) return await navigator.share({ title: 'ساختمان یار', text, url })
       await navigator.clipboard.writeText(`${text} ${url}`)
       toast('متن دعوت کپی شد. برای ساکن بفرستید.')
     } catch (e) {

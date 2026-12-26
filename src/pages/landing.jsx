@@ -28,7 +28,7 @@ export default function Landing() {
     <div className="landing">
       <nav className="navbar navbar-expand-lg sticky-top">
         <div className="container">
-          <Link className="navbar-brand brand" to="/"><img src="/brand/mark-on-dark.svg" alt="" />ساختمون یار</Link>
+          <Link className="navbar-brand brand" to="/"><img src="/brand/mark-on-dark.svg" alt="" />ساختمان یار</Link>
           <button type="button" className="navbar-toggler" aria-label="منو" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             <span className="navbar-toggler-icon" />
           </button>
@@ -80,7 +80,7 @@ export default function Landing() {
 
       <section id="features" className="py-5">
         <div className="container">
-          <h2 className="section-title text-center mb-4">چرا ساختمون یار؟</h2>
+          <h2 className="section-title text-center mb-4">چرا ساختمان یار؟</h2>
           <div className="row g-4">
             {data?.features.map((f) => {
               const Icon = ICONS[f.icon_name] || BarChart3
@@ -115,7 +115,7 @@ export default function Landing() {
           <div className="learn-band">
             <span className="learn-window"><GraduationCap size={40} /></span>
             <div>
-              <h2 className="section-title">آموزش کار با ساختمون یار</h2>
+              <h2 className="section-title">آموزش کار با ساختمان یار</h2>
               <p>راهنمای تصویری و ویدیویی برای مدیران و ساکنین؛ وارد سامانه شوید، ببینید و اگر خواستید دانلود کنید.</p>
               <ul>
                 <li><PlayCircle size={18} /> ویدیوهای کوتاه آموزشی</li>
@@ -163,7 +163,7 @@ export default function Landing() {
         <div className="container">
           <div className="row g-4">
             <div className="col-md-5">
-              <div className="footer-logo brand"><img src="/brand/mark-on-dark.svg" alt="" />ساختمون یار</div>
+              <div className="footer-logo brand"><img src="/brand/mark-on-dark.svg" alt="" />ساختمان یار</div>
               <p>پلتفرم جامع مدیریت ساختمان، ارتباط شفاف بین مدیر و ساکنین.</p>
               <div className="d-flex gap-3">
                 {[['instagram_url', 'اینستاگرام'], ['telegram_url', 'تلگرام'], ['linkedin_url', 'لینکدین']].map(([key, label]) =>
@@ -189,7 +189,7 @@ export default function Landing() {
           <p className="text-center mb-2 d-flex justify-content-center gap-3">
             <a href="/about.html">درباره ما</a><Link to="/business">پنل کسب‌وکار</Link><Link to="/terms">قوانین استفاده</Link><Link to="/privacy">حریم خصوصی</Link>
           </p>
-          <p className="text-center mb-0">© {faText(jalali().year)} ساختمون یار — تمامی حقوق محفوظ است.</p>
+          <p className="text-center mb-0">© {faText(jalali().year)} ساختمان یار — تمامی حقوق محفوظ است.</p>
         </div>
       </footer>
 

@@ -216,6 +216,25 @@ test('a reload while waiting for the SMS comes back to the code', async ({ page 
   await expect(page.getByLabel('شماره موبایل')).toBeVisible()
 })
 
+test('the manager sets a charge for every three months', async ({ page }) => {
+  let sent = null
+  const settings = { building: { id: 1, name: 'برج', features: ['auto_charge'], locked: false }, card_number: '', card_owner: '',
+    card_bank: '', sheba: '', charge_day: null, remind_days: 3, opening_fund: 0, auto_charge_amount: 0, auto_charge_day: null,
+    auto_charge_next: null, auto_charge_months: 1 }
+  await fakeApi(page, {
+    ...signedIn,
+    'GET /buildings/1/settings/': settings,
+    'GET /buildings/1/handover/': { people: [] },
+    'PATCH /buildings/1/settings/': (request) => { sent = request.postDataJSON(); return settings },
+  })
+  await page.goto('/buildings/1/settings')
+  await page.getByRole('button', { name: '۳ ماهه' }).click()
+  await page.getByLabel('شارژ هر واحد برای هر دوره').fill('900000')
+  await page.getByRole('button', { name: 'ذخیره' }).click()
+  await expect.poll(() => sent).toMatchObject({ auto_charge_months: '3', auto_charge_amount: '900000' })
+  await expect(page.getByText('معاون')).toHaveCount(0)
+})
+
 test('the manager settles a unit and hands it to the next resident', async ({ page }) => {
   let sent = null
   const flat = { id: 7, number: 3, floor: 1, share: 1, residents: 2, area: 0, resident: 'رضا پیشین', phone: '09120000002',

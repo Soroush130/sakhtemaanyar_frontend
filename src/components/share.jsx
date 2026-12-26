@@ -74,7 +74,7 @@ function draw(canvas, { name, title, month, today, withUnits }, font) {
   write(owing.length ? `${fa(owing.length)} واحد هنوز بدهی دارند.` : 'هیچ واحدی بدهی ندارد.', right - 32, y + 118, 34)
   lines.forEach((line, i) => write(`${i === 0 ? 'واحدهای ' : ''}${line}`, right - 32, y + 170 + i * 52, 32, { color: '#7a6257' }))
 
-  write('ساختمون یار — sakhtemaanyar.ir', WIDTH / 2, height - 40, 30, { color: '#7a6257', align: 'center' })
+  write('ساختمان یار — sakhtemaanyar.ir', WIDTH / 2, height - 40, 30, { color: '#7a6257', align: 'center' })
 }
 
 export default function ShareReport({ buildingId, onClose }) {

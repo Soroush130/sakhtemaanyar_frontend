@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {}
   try { data = event.data.json() } catch { data = { body: event.data?.text() } }
-  event.waitUntil(self.registration.showNotification(data.head || 'ساختمون یار', {
+  event.waitUntil(self.registration.showNotification(data.head || 'ساختمان یار', {
     body: data.body || '', icon: data.icon || '/images/web-app-manifest-192x192.png', dir: 'rtl', data: { url: data.url || '/' },
   }))
 })

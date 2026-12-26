@@ -216,7 +216,7 @@ function Invite({ code, name }) {
   const invite = async () => {
     const url = `${window.location.origin}/join/${code}`
     try {
-      if (navigator.share) return await navigator.share({ title: name, text: `برای عضویت در ${name} در ساختمون یار:`, url })
+      if (navigator.share) return await navigator.share({ title: name, text: `برای عضویت در ${name} در ساختمان یار:`, url })
       await navigator.clipboard.writeText(url)
       toast('لینک دعوت کپی شد. برای همسایه‌ها بفرستید.')
     } catch (e) {

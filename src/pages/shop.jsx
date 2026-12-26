@@ -15,7 +15,7 @@ export function ShopBar({ title }) {
     <header className="topbar">
       <div className="page topbar-row">
         <Link to="/" className="topbar-mark" aria-label="صفحه اصلی" title="صفحه اصلی"><Store size={22} /></Link>
-        <div className="topbar-id"><h1>{title || '\u00a0'}</h1><small>فروشگاه و خدمات ساختمون یار</small></div>
+        <div className="topbar-id"><h1>{title || '\u00a0'}</h1><small>فروشگاه و خدمات ساختمان یار</small></div>
         <CartIcon />
         {user
           ? <Link to="/orders" className="topbar-icon" aria-label="سفارش‌های من" title="سفارش‌های من"><ClipboardList size={20} /></Link>

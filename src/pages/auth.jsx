@@ -11,7 +11,7 @@ function Screen({ title, subtitle, children }) {
   return (
     <main className="auth">
       <div className="card">
-        <Link to="/" className="d-block mx-auto mb-3"><img src="/brand/logo.svg" alt="ساختمون یار" width="130" /></Link>
+        <Link to="/" className="d-block mx-auto mb-3"><img src="/brand/logo.svg" alt="ساختمان یار" width="130" /></Link>
         <h1 className="h4 fw-bold text-center">{title}</h1>
         {subtitle && <p className="muted text-center">{subtitle}</p>}
         {children}
