@@ -215,3 +215,24 @@ test('a reload while waiting for the SMS comes back to the code', async ({ page 
   await page.reload()
   await expect(page.getByLabel('شماره موبایل')).toBeVisible()
 })
+
+test('the manager settles a unit and hands it to the next resident', async ({ page }) => {
+  let sent = null
+  const flat = { id: 7, number: 3, floor: 1, share: 1, residents: 2, area: 0, resident: 'رضا پیشین', phone: '09120000002',
+    name: '', linked: true, is_active: true, is_manager: false, has_owner: false, owner: '', opening: 0, postal_code: '' }
+  await fakeApi(page, {
+    ...signedIn,
+    'GET /buildings/1/units/': { building: { id: 1, name: 'برج', features: [], locked: false }, units: [flat] },
+    'GET /units/7/handover/': { balance: 700000, past: [] },
+    'GET /units/7/previous-costs/': { items: [], amount: 0, included: false },
+    'POST /units/7/handover/': (request) => { sent = request.postDataJSON(); return { message: 'واحد تحویل شد.' } },
+  })
+  await page.goto('/buildings/1/units')
+  await page.getByRole('button', { name: 'ویرایش' }).click()
+  await page.getByRole('button', { name: 'تسویه و تحویل واحد' }).click()
+  const form = page.getByRole('dialog', { name: 'تحویل واحد ۳' })
+  await form.getByLabel('موبایل ساکن جدید').fill('09120000003')
+  await form.getByRole('button', { name: 'تحویل واحد' }).click()
+  await expect(form).toBeHidden()
+  expect(sent).toMatchObject({ phone: '09120000003', residents: '2', remainder: 'keep', received: '' })
+})

@@ -7,6 +7,7 @@ import { useApi, useTitle } from '../lib/hooks'
 import { TopBar } from '../components/layout'
 import { has, PlanNote } from '../components/plan'
 import { AddUnits, InviteResident, SeatModal } from '../components/units'
+import { Handover } from '../components/handover'
 import { RejectModal } from '../components/money'
 import { CostDetail, CostModal, CostRow } from './costs'
 import { Attachments, Badge, Chips, Empty, Field, FilePicker, Load, Modal, MoneyField, More, Pager, Submit, useConfirm, useFields, useSubmit, useToast } from '../components/ui'
@@ -632,6 +633,7 @@ function UnitModal({ unit, building, onClose, onDone, onChanged }) {
       {unit.linked && !unit.is_manager && (
         <button type="button" className="btn btn-outline-danger w-100 mt-2" onClick={disconnect}>قطع اتصال ساکن از این واحد</button>
       )}
+      <Handover unit={unit} onDone={onDone} onChanged={onChanged} />
       <PreviousCosts unitId={unit.id} onChanged={onChanged} />
     </Modal>
   )
